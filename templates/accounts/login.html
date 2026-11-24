@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Kirish — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-8 col-lg-5">
+      <div class="card-pysphere shadow-lg">
+        <div class="text-center mb-4">
+          <div class="brand-logo justify-content-center mb-2 fs-3">
+            <span class="brand-dot"></span>
+            <span>PySphere Universitet</span>
+          </div>
+          <h4 class="fw-bold mb-1">Tizimga kirish</h4>
+          <p class="text-secondary small">Universitet masofaviy ta'lim kabinetingizga kiring</p>
+        </div>
+
+        <form method="post" action="{% url 'accounts:login' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+
+          <div class="mb-3">
+            <label for="phoneInput" class="form-label text-secondary small fw-bold">Telefon raqami</label>
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-telephone"></i></span>
+              <input type="tel" id="phoneInput" name="phone" class="form-control form-control-custom" placeholder="+998 90 123 45 67" value="{{ phone|default:'' }}" required autofocus>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="passwordInput" class="form-label text-secondary small fw-bold">Parol</label>
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-lock"></i></span>
+              <input type="password" id="passwordInput" name="password" class="form-control form-control-custom" placeholder="Parolingizni kiriting" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-orange w-100 py-2 fs-6">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Kirish
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top border-secondary text-center">
+          <p class="text-secondary small mb-2">Sinov uchun demo hisoblar:</p>
+          <div class="d-flex flex-column gap-1 text-secondary" style="font-size: 0.85rem;">
+            <div><strong class="text-light">Talaba:</strong> <code>+998991112233</code> / <code>Talaba123!</code></div>
+            <div><strong class="text-warning">Admin:</strong> <code>+998990001122</code> / <code>Admin123!</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

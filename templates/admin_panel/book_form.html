@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Kitobni tahrirlash{% else %}Yangi Kitob qo'shish{% endif %} — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}" class="text-warning text-decoration-none">Boshqaruv</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:books_list' %}" class="text-warning text-decoration-none">Kitoblar</a></li>
+          <li class="breadcrumb-item active text-muted">{% if is_edit %}Tahrirlash{% else %}Yangi Kitob{% endif %}</li>
+        </ol>
+      </nav>
+
+      <div class="card-pysphere p-4">
+        <h4 class="fw-bold brand-font text-light mb-4">
+          <i class="bi bi-book me-2 text-warning"></i>{% if is_edit %}«{{ book.title }}» kitobini tahrirlash{% else %}Yangi Kitob qo'shish{% endif %}
+        </h4>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-bold">Kitob Sarlavhasi *</label>
+            <input type="text" name="title" value="{{ book.title|default:'' }}" class="form-control form-control-custom" placeholder="Masalan: Python Asoslari" required>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Slug (URL identifikator)</label>
+              <input type="text" name="slug" value="{{ book.slug|default:'' }}" class="form-control form-control-custom" placeholder="Bo'sh qoldirilsa avtomatik yaratiladi">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Yo'nalish / Bo'lim *</label>
+              <select name="section" class="form-select bg-dark text-light border-secondary" required>
+                {% for sec in sections %}
+                  <option value="{{ sec.id }}" {% if book.section_id == sec.id %}selected{% endif %}>{{ sec.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-bold">Kitob Tavsifi</label>
+            <textarea name="description" class="form-control form-control-custom" rows="3" placeholder="Kitob nima haqida, qaysi mavzularni qamrab oladi...">{{ book.description|default:'' }}</textarea>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Nashr Holati *</label>
+              <select name="status" class="form-select bg-dark text-light border-secondary">
+                <option value="published" {% if book.status == 'published' %}selected{% endif %}>Nashr qilingan (Talabalarga ko'rinadi)</option>
+                <option value="draft" {% if book.status == 'draft' %}selected{% endif %}>Qoralama (Faqat adminga ko'rinadi)</option>
+                <option value="archived" {% if book.status == 'archived' %}selected{% endif %}>Arxivlangan</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Yorliq (masalan: Yangi, Asosiy)</label>
+              <input type="text" name="badge_label" value="{{ book.badge_label|default:'' }}" class="form-control form-control-custom" placeholder="Masalan: Yangi">
+            </div>
+          </div>
+
+          <div class="form-check form-switch mb-4">
+            <input class="form-check-input" type="checkbox" name="is_public_free" id="is_public_free" {% if book.is_public_free or not is_edit %}checked{% endif %}>
+            <label class="form-check-label text-light small" for="is_public_free">
+              Barcha foydalanuvchilar (mehmonlar) uchun ochiq
+            </label>
+          </div>
+
+          <div class="d-flex justify-content-between">
+            <a href="{% url 'admin_panel:books_list' %}" class="btn btn-secondary-custom">Bekor qilish</a>
+            <button type="submit" class="btn btn-orange px-4">
+              <i class="bi bi-save me-1"></i> Saqlash
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

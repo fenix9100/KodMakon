@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Vazifalar va Sinovlar Boshqaruvi — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}">Boshqaruv</a></li>
+          <li class="breadcrumb-item active">Vazifalar & Sinovlar</li>
+        </ol>
+      </nav>
+      <h3 class="fw-bold brand-font mb-0">Vazifalar va Sinovlar Boshqaruvi</h3>
+    </div>
+    <div>
+      <a href="{% url 'admin_panel:assignment_create' %}" class="btn btn-orange btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Yangi Vazifa / Sinov yaratish
+      </a>
+    </div>
+  </div>
+
+  <div class="card-pysphere p-4">
+    <div class="table-responsive-custom">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Tartib</th>
+            <th>Sarlavha</th>
+            <th>Turi</th>
+            <th>Formati</th>
+            <th>Kurs / Fan</th>
+            <th>Savollar / Til</th>
+            <th>Holati</th>
+            <th class="text-end">Amallar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for asg in assignments %}
+          <tr>
+            <td class="text-secondary fw-bold">#{{ asg.order }}</td>
+            <td>
+              <div class="fw-bold text-light">{{ asg.title }}</div>
+              <div class="text-secondary small">/vazifa/{{ asg.slug }}/</div>
+            </td>
+            <td>
+              {% if asg.assignment_type == 'homework' %}
+                <span class="badge-custom badge-green">Vazifa</span>
+              {% else %}
+                <span class="badge-custom badge-orange">Sinov</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if asg.submission_format == 'code' %}
+                <span class="badge-custom badge-blue">Kodli amaliyot</span>
+              {% else %}
+                <span class="badge-custom badge-dark">Savol-javob test</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge-custom badge-dark">
+                {{ asg.course.title|default:asg.section.name|default:"Umumiy" }}
+              </span>
+            </td>
+            <td>
+              {% if asg.submission_format == 'code' %}
+                <span class="text-warning small fw-bold">{{ asg.language.name|default:"Python" }}</span>
+              {% else %}
+                <span class="text-info small fw-bold">{{ asg.questions.count }} ta savol</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if asg.status == 'published' %}
+                <span class="badge-custom badge-green"><i class="bi bi-check-circle me-1"></i> Nashr qilingan</span>
+              {% else %}
+                <span class="badge-custom badge-orange"><i class="bi bi-pencil me-1"></i> Qoralama</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-outline-info" target="_blank" title="Talaba sifatida ochish">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a href="{% url 'admin_panel:assignment_edit' asg.slug %}" class="btn btn-secondary-custom" title="Tahrirlash">
+                  <i class="bi bi-pencil"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-4 text-muted">Hozircha vazifa yoki sinov mavjud emas.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

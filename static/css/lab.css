@@ -1,0 +1,223 @@
+/* ============================================================
+   PySphere Laboratoriya Muhiti Uslublari (Split-screen & Responsive)
+   ============================================================ */
+
+.lab-container {
+  display: flex;
+  gap: 1.25rem;
+  min-height: calc(100vh - 70px);
+  padding: 1rem 0 2rem 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lab-left-pane {
+  flex: 1 1 45%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lab-right-pane {
+  flex: 1 1 55%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Editor Toolbar */
+.editor-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #162035;
+  padding: 0.5rem 1rem;
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+  border: 1px solid var(--border-color);
+  border-bottom: none;
+}
+
+.editor-wrapper {
+  border: 1px solid var(--border-color);
+  background-color: #0d1322;
+  position: relative;
+  overflow: hidden;
+}
+
+.code-editor-textarea {
+  width: 100%;
+  min-height: 280px;
+  background-color: #0d1322;
+  color: #f8fafc;
+  font-family: var(--font-code);
+  font-size: 14px;
+  line-height: 1.5;
+  border: none;
+  outline: none;
+  padding: 1rem;
+  resize: vertical;
+  tab-size: 4;
+  white-space: pre;
+  overflow-x: auto;
+  box-sizing: border-box;
+}
+
+/* Action controls bar */
+.lab-actions-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #131b2e;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  gap: 0.5rem;
+}
+
+/* Test Runner & Results Panel */
+.panel-tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 1rem;
+}
+
+.panel-tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.panel-tab-btn.active {
+  color: var(--accent-orange-bright);
+  border-bottom-color: var(--accent-orange);
+}
+
+.panel-tab-btn:hover {
+  color: #ffffff;
+}
+
+/* Terminal / Output View */
+.terminal-output {
+  background-color: #070a12;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 1rem;
+  font-family: var(--font-code);
+  font-size: 13px;
+  min-height: 120px;
+  max-height: 380px;
+  overflow-y: auto;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-main);
+}
+
+.terminal-success {
+  color: var(--accent-green);
+}
+
+.terminal-error {
+  color: var(--accent-red);
+}
+
+.terminal-info {
+  color: var(--accent-blue);
+}
+
+/* SQL Result Table */
+.sql-table-container {
+  overflow-x: auto;
+  max-height: 320px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.sql-table-container table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-code);
+  font-size: 13px;
+}
+
+.sql-table-container th {
+  background-color: #1e293b;
+  position: sticky;
+  top: 0;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.sql-table-container td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ============================================================
+   RESPONSIVE DESIGN (360px, 390px, 768px, 1024px)
+   ============================================================ */
+
+@media (max-width: 991px) {
+  .lab-container {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .lab-left-pane,
+  .lab-right-pane {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  /* Vertical sequence on mobile:
+     1. Problem statement
+     2. Code editor
+     3. Action buttons
+     4. Results / Output */
+  .lab-right-pane {
+    order: 2;
+  }
+
+  .lab-left-pane {
+    order: 1;
+  }
+}
+
+@media (max-width: 576px) {
+  .card-pysphere {
+    padding: 1rem;
+  }
+
+  .lab-actions-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lab-actions-bar .btn {
+    width: 100%;
+  }
+
+  .code-editor-textarea {
+    min-height: 220px;
+    font-size: 13px;
+  }
+
+  h1 {
+    font-size: 1.5rem !important;
+  }
+
+  .brand-logo {
+    font-size: 1.15rem;
+  }
+}

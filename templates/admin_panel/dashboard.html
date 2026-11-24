@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block title %}Boshqaruv Markazi — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Sarlavha -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <div class="badge-custom badge-orange mb-2">
+        <i class="bi bi-shield-lock-fill me-1"></i> Administrator Paneli
+      </div>
+      <h2 class="display-6 fw-bold brand-font mb-1">Boshqaruv Markazi</h2>
+      <p class="text-secondary small mb-0">
+        Universitet o'quv materiallari, laboratoriya mashqlari, vazifalar va talabalar natijalarini boshqarish.
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'results:admin_stats' %}" class="btn btn-outline-info btn-sm">
+        <i class="bi bi-bar-chart-fill me-1"></i> To'liq Statistika
+      </a>
+      <a href="/admin/" class="btn btn-outline-secondary text-light btn-sm">
+        <i class="bi bi-sliders me-1"></i> Django Admin
+      </a>
+    </div>
+  </div>
+
+  <!-- Asosiy ko'rsatkichlar kartalari -->
+  <div class="row g-3 mb-4">
+    <!-- Kitoblar -->
+    <div class="col-sm-6 col-lg-3">
+      <div class="card-pysphere h-100 p-3 border-start border-4 border-primary">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-secondary small fw-bold text-uppercase">Kitoblar & Boblar</span>
+          <i class="bi bi-book text-primary fs-4"></i>
+        </div>
+        <div class="fs-2 fw-bold text-light mb-1">{{ total_books }} <span class="fs-6 text-secondary font-normal">kitob</span></div>
+        <div class="small text-secondary mb-2">{{ total_chapters }} ta bob nashr qilingan</div>
+        <a href="{% url 'admin_panel:books_list' %}" class="btn btn-sm btn-outline-primary w-100">
+          Kitoblarni boshqarish <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- Laboratoriya -->
+    <div class="col-sm-6 col-lg-3">
+      <div class="card-pysphere h-100 p-3 border-start border-4 border-warning">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-secondary small fw-bold text-uppercase">Laboratoriya</span>
+          <i class="bi bi-cpu text-warning fs-4"></i>
+        </div>
+        <div class="fs-2 fw-bold text-light mb-1">{{ total_labs }} <span class="fs-6 text-secondary font-normal">mashq</span></div>
+        <div class="small text-secondary mb-2">
+          <span class="text-success">{{ published_labs }} nashr</span> &bull; <span class="text-warning">{{ draft_labs }} qoralama</span>
+        </div>
+        <a href="{% url 'admin_panel:lab_list' %}" class="btn btn-sm btn-outline-warning w-100">
+          Laboratoriyani boshqarish <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- Vazifalar & Sinovlar -->
+    <div class="col-sm-6 col-lg-3">
+      <div class="card-pysphere h-100 p-3 border-start border-4 border-success">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-secondary small fw-bold text-uppercase">Vazifa & Sinovlar</span>
+          <i class="bi bi-journal-check text-success fs-4"></i>
+        </div>
+        <div class="fs-2 fw-bold text-light mb-1">{{ total_assignments }} <span class="fs-6 text-secondary font-normal">topshiriq</span></div>
+        <div class="small text-secondary mb-2">{{ published_assignments }} ta talabalarga ochiq</div>
+        <a href="{% url 'admin_panel:assignments_list' %}" class="btn btn-sm btn-outline-success w-100">
+          Vazifalarni boshqarish <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- Talabalar va Urinishlar -->
+    <div class="col-sm-6 col-lg-3">
+      <div class="card-pysphere h-100 p-3 border-start border-4 border-info">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-secondary small fw-bold text-uppercase">Faollik</span>
+          <i class="bi bi-people text-info fs-4"></i>
+        </div>
+        <div class="fs-2 fw-bold text-light mb-1">{{ total_students }} <span class="fs-6 text-secondary font-normal">talaba</span></div>
+        <div class="small text-secondary mb-2">{{ total_submissions }} ta topshirilgan ish</div>
+        <a href="{% url 'admin_panel:submissions_list' %}" class="btn btn-sm btn-outline-info w-100">
+          Topshiriqlarni ko'rish <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tezkor qo'shish tugmalari -->
+  <div class="card-pysphere mb-4 p-4">
+    <h5 class="fw-bold text-light mb-3"><i class="bi bi-plus-circle me-2 text-warning"></i>Yangi kontent qo'shish</h5>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'admin_panel:book_create' %}" class="btn btn-orange btn-sm">
+        <i class="bi bi-book me-1"></i> Yangi Kitob qo'shish
+      </a>
+      <a href="{% url 'admin_panel:lab_create' %}" class="btn btn-secondary-custom btn-sm text-light">
+        <i class="bi bi-cpu me-1 text-warning"></i> Yangi Laboratoriya mashqi
+      </a>
+      <a href="{% url 'admin_panel:assignment_create' %}" class="btn btn-secondary-custom btn-sm text-light">
+        <i class="bi bi-journal-plus me-1 text-success"></i> Yangi Vazifa / Sinov yaratish
+      </a>
+    </div>
+  </div>
+
+  <!-- So'nggi topshirilgan ishlar ro'yxati -->
+  <div class="card-pysphere p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold text-light mb-0"><i class="bi bi-clock-history me-2 text-info"></i>So'nggi topshirilgan yechimlar</h5>
+      <a href="{% url 'admin_panel:submissions_list' %}" class="text-warning small text-decoration-none">
+        Barchasini ko'rish <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+    {% if recent_submissions %}
+    <div class="table-responsive-custom">
+      <table class="table-custom small">
+        <thead>
+          <tr>
+            <th>Vaqt</th>
+            <th>Talaba</th>
+            <th>Mashq / Mavzu</th>
+            <th>Til</th>
+            <th>Holati</th>
+            <th>Vaqt (ms)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in recent_submissions %}
+          <tr>
+            <td class="text-secondary">{{ sub.submitted_at|date:"d.m.Y H:i" }}</td>
+            <td class="fw-bold text-light">{{ sub.user.full_name|default:sub.user.phone }}</td>
+            <td class="text-secondary">{{ sub.task.title }}</td>
+            <td><span class="badge-custom badge-dark">{{ sub.task.language.name }}</span></td>
+            <td>
+              {% if sub.is_passed %}
+                <span class="badge-custom badge-green"><i class="bi bi-check-lg"></i> Qabul qilindi</span>
+              {% else %}
+                <span class="badge-custom badge-red"><i class="bi bi-x-lg"></i> {{ sub.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="text-secondary">{{ sub.execution_time_ms }} ms</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">Hozircha topshirilgan ishlar yo'q.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

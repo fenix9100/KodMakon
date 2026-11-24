@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Laboratoriya mashqini tahrirlash{% else %}Yangi Laboratoriya mashqi{% endif %} — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}" class="text-warning text-decoration-none">Boshqaruv</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:lab_list' %}" class="text-warning text-decoration-none">Laboratoriya</a></li>
+          <li class="breadcrumb-item active text-muted">{% if is_edit %}Tahrirlash{% else %}Yangi Mashq{% endif %}</li>
+        </ol>
+      </nav>
+
+      <div class="card-pysphere p-4">
+        <h4 class="fw-bold brand-font text-light mb-4">
+          <i class="bi bi-cpu me-2 text-warning"></i>
+          {% if is_edit %}«{{ task.title }}» mashqini tahrirlash{% else %}Yangi Laboratoriya mashqi yaratish{% endif %}
+        </h4>
+
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-7">
+              <label class="form-label text-muted small fw-bold">Masala Nomi *</label>
+              <input type="text" name="title" value="{{ task.title|default:'' }}" class="form-control form-control-custom" placeholder="Masalan: Ikki son yig'indisi" required>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label text-muted small fw-bold">Slug (URL identifikator)</label>
+              <input type="text" name="slug" value="{{ task.slug|default:'' }}" class="form-control form-control-custom" placeholder="Bo'sh bo'lsa avtomatik yaratiladi">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold">Dasturlash Tili *</label>
+              <select name="language" class="form-select bg-dark text-light border-secondary" required>
+                {% for lang in languages %}
+                  <option value="{{ lang.id }}" {% if task.language_id == lang.id %}selected{% endif %}>{{ lang.name }} ({{ lang.code }})</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold">Qiyinlik Darajasi *</label>
+              <select name="difficulty" class="form-select bg-dark text-light border-secondary">
+                <option value="easy" {% if task.difficulty == 'easy' %}selected{% endif %}>Oson</option>
+                <option value="medium" {% if task.difficulty == 'medium' %}selected{% endif %}>O'rta</option>
+                <option value="hard" {% if task.difficulty == 'hard' %}selected{% endif %}>Qiyin</option>
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold">Masala Formati *</label>
+              <select name="task_format" class="form-select bg-dark text-light border-secondary">
+                <option value="code_writing" {% if task.task_format == 'code_writing' %}selected{% endif %}>Kod yozish</option>
+                <option value="find_bug" {% if task.task_format == 'find_bug' %}selected{% endif %}>Xatoni top</option>
+                <option value="fill_blank" {% if task.task_format == 'fill_blank' %}selected{% endif %}>Bo'shliqni to'ldir</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Bo'lim / Fan</label>
+              <select name="section" class="form-select bg-dark text-light border-secondary">
+                <option value="">(Umumiy)</option>
+                {% for sec in sections %}
+                  <option value="{{ sec.id }}" {% if task.section_id == sec.id %}selected{% endif %}>{{ sec.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-bold">XP Mukofoti</label>
+              <input type="number" name="xp_reward" value="{{ task.xp_reward|default:10 }}" class="form-control form-control-custom" min="5">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-bold">Nashr Holati *</label>
+              <select name="status" class="form-select bg-dark text-light border-secondary">
+                <option value="published" {% if task.status == 'published' or not is_edit %}selected{% endif %}>Nashr qilingan</option>
+                <option value="draft" {% if task.status == 'draft' %}selected{% endif %}>Qoralama</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-bold">Masala Sharti (Tavsifi) *</label>
+            <textarea name="description" class="form-control form-control-custom" rows="5" placeholder="Masala shartini batafsil yozing..." required>{{ task.description|default:'' }}</textarea>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Boshlang'ich Kod Shablon (Talaba uchun ixtiyoriy skeleton)</label>
+              <textarea name="starter_code" class="form-control form-control-custom font-code" rows="4" placeholder="# Boshlang'ich shablon...">{{ task.starter_code|default:'' }}</textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Namuna Yechim (3 urinishdan keyin ko'rinadi)</label>
+              <textarea name="sample_solution" class="form-control form-control-custom font-code" rows="4" placeholder="To'liq to'g'ri yechim...">{{ task.sample_solution|default:'' }}</textarea>
+            </div>
+          </div>
+
+          <!-- Test Keyslar Bo'limi -->
+          <div class="card-pysphere mb-4 p-3 bg-dark border border-secondary">
+            <h6 class="fw-bold text-warning mb-3"><i class="bi bi-shield-check me-2"></i>Tekshiruv Test Keyslari</h6>
+
+            {% if is_edit and test_cases %}
+            <div class="table-responsive-custom mb-3">
+              <table class="table-custom small">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Kirish (stdin)</th>
+                    <th>Kutilgan Chiqish (stdout)</th>
+                    <th>Turi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for tc in test_cases %}
+                  <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td><code>{{ tc.stdin|default:"(bo'sh)" }}</code></td>
+                    <td><code>{{ tc.expected_output }}</code></td>
+                    <td>
+                      {% if tc.is_hidden %}
+                        <span class="badge bg-secondary">Yashirin</span>
+                      {% else %}
+                        <span class="badge bg-success">Ochiq</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="border-top border-secondary pt-3">
+              <div class="text-muted small fw-bold mb-2">Qo'shimcha yangi test qo'shish:</div>
+              <div class="row g-2">
+                <div class="col-md-5">
+                  <input type="text" name="new_stdin" class="form-control form-control-custom font-code small" placeholder="Kirish qiymati (stdin)">
+                </div>
+                <div class="col-md-5">
+                  <input type="text" name="new_stdout" class="form-control form-control-custom font-code small" placeholder="Kutilgan natija (stdout)">
+                </div>
+                <div class="col-md-2 d-flex align-items-center">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="new_is_hidden" id="new_is_hidden">
+                    <label class="form-check-label text-light small" for="new_is_hidden">Yashirin</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% else %}
+            <!-- Yangi yaratishda 2 ta test keys -->
+            <div class="row g-2 mb-2">
+              <div class="col-12 text-muted small fw-bold">1-Test (Ochiq namuna — talabaga ko'rinadi):</div>
+              <div class="col-md-6">
+                <input type="text" name="stdin_1" class="form-control form-control-custom font-code small" placeholder="Kirish qiymati (stdin)">
+              </div>
+              <div class="col-md-6">
+                <input type="text" name="stdout_1" class="form-control form-control-custom font-code small" placeholder="Kutilgan chiqish (stdout)" required>
+              </div>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-12 text-muted small fw-bold">2-Test (Yashirin nazorat testi):</div>
+              <div class="col-md-6">
+                <input type="text" name="stdin_2" class="form-control form-control-custom font-code small" placeholder="Kirish qiymati (stdin)">
+              </div>
+              <div class="col-md-6">
+                <input type="text" name="stdout_2" class="form-control form-control-custom font-code small" placeholder="Kutilgan chiqish (stdout)">
+              </div>
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex justify-content-between">
+            <a href="{% url 'admin_panel:lab_list' %}" class="btn btn-secondary-custom">Bekor qilish</a>
+            <button type="submit" class="btn btn-orange px-4">
+              <i class="bi bi-save me-1"></i> Saqlash va Nashr qilish
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

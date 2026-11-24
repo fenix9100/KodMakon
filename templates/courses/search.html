@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Qidiruv — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 850px;">
+  <div class="text-center mb-4">
+    <h2 class="fw-bold brand-font mb-2">Platforma bo'ylab qidiruv</h2>
+    <p class="text-secondary small">Kitoblar, boblar va laboratoriya masalalaridan qidiring</p>
+
+    <form method="get" action="{% url 'courses:search' %}" class="mt-3 mb-3">
+      <div class="input-group">
+        <input type="search" name="q" class="form-control form-control-custom" placeholder="Mavzu nomi yoki kalit so'z (masalan: baseline, SQL, python, docker)..." value="{{ q }}" autofocus>
+        <button type="submit" class="btn btn-orange px-4">
+          <i class="bi bi-search me-1"></i> Qidirish
+        </button>
+      </div>
+    </form>
+
+    <!-- Mashhur Qidiruv Teglari (PySphere referensiga mos) -->
+    <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+      <span class="text-secondary small">Mashhur:</span>
+      <a href="{% url 'courses:search' %}?q=baseline" class="badge-custom badge-dark text-decoration-none">baseline</a>
+      <a href="{% url 'courses:search' %}?q=window+function" class="badge-custom badge-dark text-decoration-none">window function</a>
+      <a href="{% url 'courses:search' %}?q=docker" class="badge-custom badge-dark text-decoration-none">docker</a>
+      <a href="{% url 'courses:search' %}?q=kalman+filter" class="badge-custom badge-dark text-decoration-none">kalman filter</a>
+      <a href="{% url 'courses:search' %}?q=python" class="badge-custom badge-dark text-decoration-none">python</a>
+      <a href="{% url 'courses:search' %}?q=sql" class="badge-custom badge-dark text-decoration-none">sql</a>
+      <a href="{% url 'courses:search' %}?q=java" class="badge-custom badge-dark text-decoration-none">java</a>
+    </div>
+  </div>
+
+  {% if q %}
+    <h5 class="text-muted small mb-3">"{{ q }}" bo'yicha qidiruv natijalari:</h5>
+
+    {% if not chapters and not books and not labs %}
+      <div class="card-pysphere text-center py-5">
+        <div class="fs-1 text-muted mb-2"><i class="bi bi-search"></i></div>
+        <h6 class="fw-bold text-light">Hech narsa topilmadi</h6>
+        <p class="text-muted small mb-0">Iltimos, boshqa so'z bilan qidirib ko'ring.</p>
+      </div>
+    {% endif %}
+
+    <!-- Boblar -->
+    {% if chapters %}
+    <div class="card-pysphere mb-4">
+      <h6 class="fw-bold text-warning mb-3"><i class="bi bi-journal-text me-2"></i>Boblar ({{ chapters.count }} ta)</h6>
+      <div class="d-flex flex-column gap-2">
+        {% for ch in chapters %}
+        <div class="p-2 border-bottom border-secondary">
+          <a href="{% url 'courses:chapter_read' ch.book.slug ch.slug %}" class="fw-bold text-light text-decoration-none">
+            {{ ch.book.title }} — {{ ch.chapter_number }}-bob: {{ ch.title }}
+          </a>
+          <p class="text-muted small mb-0 mt-1">{{ ch.content|truncatewords:20 }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Laboratoriya masalalari -->
+    {% if labs %}
+    <div class="card-pysphere mb-4">
+      <h6 class="fw-bold text-info mb-3"><i class="bi bi-cpu me-2"></i>Laboratoriya masalalari ({{ labs.count }} ta)</h6>
+      <div class="d-flex flex-column gap-2">
+        {% for lab in labs %}
+        <div class="p-2 border-bottom border-secondary d-flex justify-content-between align-items-center">
+          <div>
+            <a href="{% url 'laboratory:detail' lab.slug %}" class="fw-bold text-light text-decoration-none">
+              {{ lab.title }}
+            </a>
+            <span class="badge-custom badge-dark ms-2 small">{{ lab.language.name }}</span>
+            <span class="badge-custom badge-orange ms-1 small">+{{ lab.xp_reward }} XP</span>
+          </div>
+          <a href="{% url 'laboratory:detail' lab.slug %}" class="btn btn-sm btn-outline-warning">
+            Yechish
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

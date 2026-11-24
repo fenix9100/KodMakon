@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% block title %}Admin Statistikasi — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Sarlavha & Boshqaruv tugmalari -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <div class="badge-custom badge-orange mb-1">
+        <i class="bi bi-shield-lock-fill"></i> Boshqaruv Paneli
+      </div>
+      <h2 class="fw-bold mb-0 brand-font">Universitet Ta'lim Statistikasi</h2>
+      <p class="text-secondary small mb-0">Talabalar faolligi, laboratoriya natijalari va urinishlar hisoboti.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="/admin/" class="btn btn-sm btn-secondary-custom">
+        <i class="bi bi-sliders me-1"></i> Django Admin
+      </a>
+      <a href="{% url 'laboratory:list' %}" class="btn btn-sm btn-orange">
+        <i class="bi bi-cpu me-1"></i> Laboratoriya
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Metrikalar -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card-pysphere text-center p-3">
+        <div class="fs-4 text-warning mb-1"><i class="bi bi-send-check"></i></div>
+        <div class="fs-2 fw-bold text-light">{{ total_attempts_count }}</div>
+        <div class="text-secondary small">Submit (Topshirishlar)</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card-pysphere text-center p-3">
+        <div class="fs-4 text-primary mb-1"><i class="bi bi-play-circle"></i></div>
+        <div class="fs-2 fw-bold text-primary">{{ total_run_count }}</div>
+        <div class="text-secondary small">Run (Yuritishlar)</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card-pysphere text-center p-3">
+        <div class="fs-4 text-success mb-1"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="fs-2 fw-bold text-success">{{ total_solved_count }}</div>
+        <div class="text-secondary small">Muvaffaqiyatli mashqlar</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card-pysphere text-center p-3">
+        <div class="fs-4 text-info mb-1"><i class="bi bi-people-fill"></i></div>
+        <div class="fs-2 fw-bold text-info">{{ active_students_count }}</div>
+        <div class="text-secondary small">Faol talabalar soni</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Muhim eslatma qoidasi -->
+  <div class="alert alert-dark border-secondary small mb-4 d-flex align-items-center gap-2">
+    <i class="bi bi-info-circle-fill text-warning fs-5"></i>
+    <span>
+      <strong>Hisob-kitob qoidasi:</strong> Bitta mashqni 3 marta topshirgan talaba uchun hisobotda to'g'ri ravishda 
+      <strong class="text-warning">3 ta urinish</strong> va <strong class="text-success">1 ta bajarilgan mashq</strong> hisoblanadi.
+    </span>
+  </div>
+
+  <!-- Filtrlar Paneli -->
+  <div class="card-pysphere mb-4">
+    <h6 class="fw-bold mb-3 brand-font"><i class="bi bi-funnel me-1 text-warning"></i>Statistika filtrlari</h6>
+    <form method="get" action="{% url 'results:admin_stats' %}">
+      <div class="row g-3">
+        <!-- Talaba -->
+        <div class="col-md-3">
+          <label class="form-label text-muted small fw-bold">Talaba</label>
+          <select name="talaba" class="form-select form-control-custom">
+            <option value="">Barcha talabalar</option>
+            {% for st in students %}
+            <option value="{{ st.id }}" {% if selected_student == st.id|stringformat:"s" %}selected{% endif %}>
+              {{ st.full_name|default:st.phone }} ({{ st.phone }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Kurs / Bo'lim -->
+        <div class="col-md-3">
+          <label class="form-label text-muted small fw-bold">Kurs / Bo'lim</label>
+          <select name="kurs" class="form-select form-control-custom">
+            <option value="">Barcha bo'limlar</option>
+            {% for sec in sections %}
+            <option value="{{ sec.id }}" {% if selected_section == sec.id|stringformat:"s" %}selected{% endif %}>
+              {{ sec.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Sana oralig'i -->
+        <div class="col-md-2">
+          <label class="form-label text-muted small fw-bold">Sana (Boshi)</label>
+          <input type="date" name="sana_boshi" class="form-control form-control-custom" value="{{ date_from }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label text-muted small fw-bold">Sana (Oxiri)</label>
+          <input type="date" name="sana_oxiri" class="form-control form-control-custom" value="{{ date_to }}">
+        </div>
+
+        <!-- Tugmalar -->
+        <div class="col-md-2 d-flex align-items-end gap-2">
+          <button type="submit" class="btn btn-orange w-100">
+            <i class="bi bi-funnel"></i> Filtr
+          </button>
+          <a href="{% url 'results:admin_stats' %}" class="btn btn-secondary-custom">
+            Tozalash
+          </a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Batafsil Drill-Down Jadvali -->
+  <div class="card-pysphere p-0 overflow-hidden">
+    <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center">
+      <h6 class="fw-bold mb-0 brand-font">Talabalarning topshiriqlar bo'yicha batafsil holati</h6>
+      <span class="text-muted small">Jami yozuvlar: {{ drilldown_list.count }}</span>
+    </div>
+
+    <div class="table-responsive-custom border-0">
+      <table class="table-custom mb-0">
+        <thead>
+          <tr>
+            <th>Talaba</th>
+            <th>Mashg'ulot (Masala)</th>
+            <th>Yo'nalish / Til</th>
+            <th class="text-center">Urinishlar soni</th>
+            <th>Bajarilgan holati</th>
+            <th>Oxirgi natijasi</th>
+            <th>Oxirgi ishlagan vaqti</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in drilldown_list %}
+          <tr>
+            <td>
+              <div class="fw-bold text-light">{{ item.user.full_name|default:"Talaba" }}</div>
+              <div class="text-muted small font-code" style="font-size: 0.75rem;">{{ item.user.phone }}</div>
+            </td>
+            <td>
+              <span class="fw-bold">{{ item.task.title }}</span>
+            </td>
+            <td>
+              <span class="badge-custom badge-dark">{{ item.task.language.name }}</span>
+            </td>
+            <td class="text-center">
+              <span class="badge bg-secondary fs-6 px-2">{{ item.attempts_count }}</span>
+            </td>
+            <td>
+              {% if item.is_solved %}
+                <span class="badge bg-success"><i class="bi bi-check-circle-fill"></i> Bajarilgan</span>
+              {% else %}
+                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> Jarayonda</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.last_submission %}
+                {% if item.last_submission.status == 'accepted' %}
+                  <span class="text-success small fw-bold"><i class="bi bi-check-lg"></i> Qabul qilindi</span>
+                {% elif item.last_submission.status == 'compilation_error' %}
+                  <span class="text-danger small fw-bold"><i class="bi bi-x-octagon"></i> Kompilyatsiya xatosi</span>
+                {% elif item.last_submission.status == 'runtime_error' %}
+                  <span class="text-danger small fw-bold"><i class="bi bi-exclamation-octagon"></i> Runtime xatosi</span>
+                {% elif item.last_submission.status == 'time_limit_exceeded' %}
+                  <span class="text-warning small fw-bold"><i class="bi bi-stopwatch"></i> Vaqt chegarasi</span>
+                {% else %}
+                  <span class="text-danger small fw-bold"><i class="bi bi-x-lg"></i> Noto'g'ri natija</span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">
+              {{ item.last_attempt_at|date:"d.m.Y H:i:s" }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">Filtr bo'yicha hech qanday ma'lumot topilmadi.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

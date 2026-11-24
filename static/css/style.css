@@ -1,0 +1,730 @@
+/* ============================================================
+   PySphere Universiteti — Masofaviy Ta'lim Platformasi
+   Asosiy Uslublar Tizimi (Design System & High Contrast CSS)
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ------------------------------------------------------------
+   1. Ranglar va Dizayn Tokenlari (WCAG AAA & AA Mosligi)
+   ------------------------------------------------------------ */
+:root, [data-bs-theme="dark"] {
+  /* Bootstrap 5.3 O'zgaruvchilari Sinxronizatsiyasi */
+  --bs-body-color: #f8fafc;
+  --bs-body-color-rgb: 248, 250, 252;
+  --bs-body-bg: #0b0f19;
+  --bs-body-bg-rgb: 11, 15, 25;
+  --bs-secondary-color: #94a3b8;
+  --bs-secondary-color-rgb: 148, 163, 184;
+  --bs-tertiary-color: #cbd5e1;
+  --bs-tertiary-color-rgb: 203, 213, 225;
+  --bs-secondary-bg: #131b2e;
+  --bs-tertiary-bg: #182238;
+  --bs-emphasis-color: #ffffff;
+  --bs-border-color: #26354a;
+  --bs-border-color-translucent: rgba(255, 255, 255, 0.12);
+  --bs-link-color: #fb923c;
+  --bs-link-hover-color: #f97316;
+
+  /* Fon ranglari (Asosiy va Kartalar) */
+  --bg-main: #0b0f19;        /* Asosiy quyuq kosmik ko'k fon */
+  --bg-card: #131b2e;        /* Karta va bloklar foni */
+  --bg-card-hover: #18243c;  /* Karta kursor borgandagi fon */
+  --bg-card-alt: #0e1525;    /* Ichki konteynerlar foni */
+  --bg-input: #0f172a;       /* Input va form foni */
+  --border-color: #26354a;   /* Standart ramka chegarasi */
+  --border-focus: #f97316;   /* Fokusdagi ramka */
+
+  /* Matn Ierarxiyasi va Kontrast Qiymatlari (Fon #0b0f19 / #131b2e ustida):
+     - #f8fafc : 16.8:1 (AAA) — Asosiy sarlavhalar va o'qiladigan matn
+     - #cbd5e1 : 11.8:1 (AAA) — Ikkilamchi matn, jadval katakchalari
+     - #94a3b8 : 5.8:1 (AA)  — Qo'shimcha ma'lumotlar, meta yorliqlar, placeholder
+  */
+  --text-main: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+
+  /* Asosiy Brend Rangi (Izchil va ta'limiy) */
+  --accent-orange: #f97316;
+  --accent-orange-hover: #ea580c;
+  --accent-orange-bright: #fb923c;
+  --accent-orange-bg: rgba(249, 115, 22, 0.16);
+
+  /* Semantik Qo'shimcha Ranglar */
+  --accent-green: #10b981;
+  --accent-green-bright: #34d399;
+  --accent-green-bg: rgba(16, 185, 129, 0.16);
+
+  --accent-blue: #38bdf8;
+  --accent-blue-bright: #60a5fa;
+  --accent-blue-bg: rgba(56, 189, 248, 0.16);
+
+  --accent-yellow: #fbbf24;
+  --accent-yellow-bg: rgba(251, 191, 36, 0.16);
+
+  --accent-purple: #c084fc;
+  --accent-purple-bg: rgba(192, 132, 252, 0.16);
+
+  --accent-red: #f87171;
+  --accent-red-bg: rgba(239, 68, 68, 0.16);
+
+  /* Shriftlar */
+  --font-heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-code: 'JetBrains Mono', monospace;
+}
+
+/* ------------------------------------------------------------
+   2. Global Reset va Layout
+   ------------------------------------------------------------ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+nav, main, footer {
+  min-width: 0;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+.container, .container-fluid {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (min-width: 1400px) {
+  .container {
+    max-width: 1320px;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   3. Tipografiya va Matn Ranglari (High Contrast)
+   ------------------------------------------------------------ */
+h1, h2, h3, h4, h5, h6, .brand-font {
+  font-family: var(--font-heading);
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+p, li, span, label {
+  color: inherit;
+}
+
+/* Bootstrap matn utilitlari ustidan to'liq nazorat */
+.text-muted {
+  color: var(--text-muted) !important;
+}
+
+.text-secondary {
+  color: var(--text-secondary) !important;
+}
+
+.text-light {
+  color: var(--text-main) !important;
+}
+
+.text-white {
+  color: #ffffff !important;
+}
+
+.text-warning {
+  color: var(--accent-yellow) !important;
+}
+
+.text-success {
+  color: var(--accent-green-bright) !important;
+}
+
+.text-info {
+  color: var(--accent-blue) !important;
+}
+
+.text-danger {
+  color: var(--accent-red) !important;
+}
+
+.lead {
+  color: var(--text-secondary) !important;
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+
+code, pre, .font-code {
+  font-family: var(--font-code);
+  word-break: break-word;
+  white-space: pre-wrap;
+  max-width: 100%;
+}
+
+code {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--accent-orange-bright);
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+/* ------------------------------------------------------------
+   4. Navigatsiya Paneli (Navbar)
+   ------------------------------------------------------------ */
+.navbar-pysphere {
+  background-color: rgba(11, 15, 25, 0.96);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0.75rem 0;
+  z-index: 1030;
+}
+
+.brand-logo {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #ffffff !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  letter-spacing: -0.03em;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  background-color: var(--accent-orange);
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
+}
+
+.brand-logo .brand-tld {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.nav-link-custom {
+  color: var(--text-secondary) !important;
+  font-weight: 500;
+  padding: 0.5rem 0.85rem !important;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-link-custom:hover {
+  color: #ffffff !important;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.nav-link-custom.active {
+  color: #ffffff !important;
+  background-color: rgba(249, 115, 22, 0.15);
+  font-weight: 600;
+}
+
+.nav-link-custom.active i {
+  color: var(--accent-orange);
+}
+
+/* ------------------------------------------------------------
+   5. Kartalar va Konteynerlar (Cards & Layouts)
+   ------------------------------------------------------------ */
+.card-pysphere {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.card-pysphere:hover {
+  border-color: rgba(249, 115, 22, 0.45);
+}
+
+.card-inner-box {
+  background-color: var(--bg-card-alt);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+}
+
+/* ------------------------------------------------------------
+   6. Belgilar va Teglar (Badges — Guaranteed High Contrast)
+   ------------------------------------------------------------ */
+.badge-custom, .badge {
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  line-height: 1.25;
+}
+
+/* Qayta ishlangan yuqori kontrastli badge sinflari */
+.badge-orange, .badge.bg-warning-subtle {
+  background-color: var(--accent-orange-bg) !important;
+  color: var(--accent-orange-bright) !important;
+  border: 1px solid rgba(249, 115, 22, 0.45) !important;
+}
+
+.badge-green, .badge.bg-success-subtle {
+  background-color: var(--accent-green-bg) !important;
+  color: var(--accent-green-bright) !important;
+  border: 1px solid rgba(16, 185, 129, 0.45) !important;
+}
+
+.badge-blue, .badge.bg-info-subtle {
+  background-color: var(--accent-blue-bg) !important;
+  color: var(--accent-blue) !important;
+  border: 1px solid rgba(56, 189, 248, 0.45) !important;
+}
+
+.badge-purple {
+  background-color: var(--accent-purple-bg) !important;
+  color: var(--accent-purple) !important;
+  border: 1px solid rgba(192, 132, 252, 0.45) !important;
+}
+
+.badge-red, .badge.bg-danger-subtle {
+  background-color: var(--accent-red-bg) !important;
+  color: var(--accent-red) !important;
+  border: 1px solid rgba(239, 68, 68, 0.45) !important;
+}
+
+.badge-dark, .badge.bg-secondary {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--text-secondary) !important;
+  border: 1px solid var(--border-color) !important;
+}
+
+.badge.bg-dark {
+  background-color: var(--bg-card-alt) !important;
+  color: var(--text-secondary) !important;
+  border: 1px solid var(--border-color) !important;
+}
+
+/* ------------------------------------------------------------
+   7. Tugmalar (Buttons — Standardized States)
+   ------------------------------------------------------------ */
+.btn-orange {
+  background-color: var(--accent-orange);
+  color: #ffffff !important;
+  border: 1px solid transparent;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.55rem 1.25rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.btn-orange:hover, .btn-orange:focus {
+  background-color: var(--accent-orange-hover);
+  color: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+}
+
+.btn-orange:active {
+  transform: translateY(0);
+}
+
+.btn-secondary-custom {
+  background-color: rgba(255, 255, 255, 0.07);
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-color);
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 0.55rem 1.25rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.btn-secondary-custom:hover, .btn-secondary-custom:focus {
+  background-color: rgba(255, 255, 255, 0.13);
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.btn-outline-warning {
+  color: var(--accent-orange-bright) !important;
+  border-color: rgba(249, 115, 22, 0.5) !important;
+  background-color: transparent;
+}
+
+.btn-outline-warning:hover, .btn-outline-warning:focus {
+  background-color: var(--accent-orange) !important;
+  color: #ffffff !important;
+  border-color: var(--accent-orange) !important;
+}
+
+.btn-outline-primary {
+  color: var(--accent-blue) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--accent-blue) !important;
+  color: #0b0f19 !important;
+}
+
+.btn-outline-success {
+  color: var(--accent-green-bright) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+
+.btn-outline-success:hover {
+  background-color: var(--accent-green) !important;
+  color: #ffffff !important;
+}
+
+.btn-outline-info {
+  color: var(--accent-blue) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+}
+
+.btn-outline-info:hover {
+  background-color: var(--accent-blue) !important;
+  color: #0b0f19 !important;
+}
+
+/* Tugmalar guruhi va faol bo'lmagan tugmalar kontrastini oshirish */
+.btn-group .btn-dark, .btn.btn-dark {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: var(--text-secondary) !important;
+  border-color: var(--border-color) !important;
+}
+
+.btn-group .btn-dark:hover, .btn.btn-dark:hover {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+/* ------------------------------------------------------------
+   8. Formalar va Kiritish Maydonlari (Inputs & Controls)
+   ------------------------------------------------------------ */
+.form-label {
+  color: var(--text-secondary) !important;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+
+.form-control, .form-select, .form-control-custom {
+  background-color: var(--bg-input) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-main) !important;
+  border-radius: 8px;
+  padding: 0.65rem 1rem;
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control:focus, .form-select:focus, .form-control-custom:focus {
+  background-color: var(--bg-input) !important;
+  border-color: var(--border-focus) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25) !important;
+  outline: none;
+}
+
+.form-control::placeholder, .form-control-custom::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 0.85;
+}
+
+.form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+}
+
+.form-select option {
+  background-color: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  padding: 8px;
+}
+
+.input-group-text {
+  background-color: var(--bg-card-alt) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-secondary) !important;
+}
+
+/* ------------------------------------------------------------
+   9. Nonvoy Yo'li (Breadcrumbs)
+   ------------------------------------------------------------ */
+.breadcrumb-item a {
+  color: var(--accent-orange-bright) !important;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.breadcrumb-item a:hover {
+  color: var(--accent-orange) !important;
+  text-decoration: underline;
+}
+
+.breadcrumb-item.active {
+  color: var(--text-secondary) !important;
+  font-weight: 500;
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+  color: var(--text-muted) !important;
+}
+
+/* ------------------------------------------------------------
+   10. Jadvallar (Tables — Responsive & Accessible)
+   ------------------------------------------------------------ */
+.table-responsive-custom {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.table, .table-custom {
+  width: 100%;
+  min-width: 520px;
+  color: var(--text-secondary) !important;
+  margin-bottom: 0;
+  border-collapse: collapse;
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--text-secondary);
+  --bs-table-border-color: var(--border-color);
+}
+
+.table th, .table-custom th {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  padding: 0.85rem 1rem;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table td, .table-custom td {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border-color) !important;
+  font-size: 0.95rem;
+  color: var(--text-secondary) !important;
+  vertical-align: middle;
+}
+
+.table tr:hover td, .table-custom tr:hover td {
+  background-color: rgba(255, 255, 255, 0.025);
+  color: var(--text-main) !important;
+}
+
+.table tr:last-child td, .table-custom tr:last-child td {
+  border-bottom: none !important;
+}
+
+/* ------------------------------------------------------------
+   11. Test va Savol-Javob Variantlari (.quiz-option)
+   ------------------------------------------------------------ */
+.quiz-option {
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-card-alt);
+  border-radius: 8px;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-main);
+}
+
+.quiz-option:hover {
+  border-color: var(--accent-orange);
+  background-color: rgba(249, 115, 22, 0.08);
+}
+
+.quiz-option .option-letter {
+  color: var(--text-secondary) !important;
+  font-weight: 700;
+}
+
+.quiz-option input[type="radio"] {
+  accent-color: var(--accent-orange);
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------
+   12. Bildirishnomalar va Alertlar
+   ------------------------------------------------------------ */
+.alert {
+  border-radius: 8px;
+  background-color: var(--bg-card) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-main) !important;
+  padding: 0.85rem 1.25rem;
+}
+
+.alert-dismissible .btn-close {
+  filter: invert(1);
+  opacity: 0.7;
+}
+
+.alert-dismissible .btn-close:hover {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------
+   13. Faollik Xaritasi (Heatmap) va Progress
+   ------------------------------------------------------------ */
+.heatmap-container {
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 13px);
+  gap: 4px;
+}
+
+.heatmap-cell {
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+
+.heatmap-cell.level-1 { background-color: #0e4429; }
+.heatmap-cell.level-2 { background-color: #006d32; }
+.heatmap-cell.level-3 { background-color: #26a641; }
+.heatmap-cell.level-4 { background-color: #39d353; }
+.heatmap-cell.is-today { outline: 1px solid var(--accent-orange); }
+
+.progress-custom {
+  height: 6px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-bar-custom {
+  background-color: var(--accent-orange);
+  transition: width 0.3s ease;
+}
+
+/* ------------------------------------------------------------
+   14. Aylantirish chiziqlari (Scrollbars)
+   ------------------------------------------------------------ */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* ------------------------------------------------------------
+   15. Footer (Pastki Qism)
+   ------------------------------------------------------------ */
+footer {
+  background-color: #080c14;
+  border-top: 1px solid var(--border-color);
+}
+
+footer a {
+  color: var(--text-muted) !important;
+  transition: color 0.2s ease;
+}
+
+footer a:hover {
+  color: var(--text-main) !important;
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------
+   16. Mobil va Responsiv Maxsus Sozlamalar (360px - 768px)
+   ------------------------------------------------------------ */
+@media (max-width: 576px) {
+  .card-pysphere {
+    padding: 1rem;
+    border-radius: 10px;
+  }
+
+  h1, .display-6 {
+    font-size: 1.55rem !important;
+  }
+
+  h2 {
+    font-size: 1.35rem !important;
+  }
+
+  .badge-custom, .badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.55rem;
+  }
+
+  .btn-orange, .btn-secondary-custom {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+  }
+}

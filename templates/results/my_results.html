@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Mening Natijalarim — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Sarlavha & Metrikalar -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1 brand-font"><i class="bi bi-clock-history me-2 text-warning"></i>Mening Natijalarim</h2>
+      <p class="text-secondary small mb-0">Barcha topshirilgan laboratoriya yechimlari va urinishlar tarixi.</p>
+    </div>
+
+    <div class="d-flex gap-3">
+      <div class="card-pysphere py-2 px-3 text-center">
+        <div class="fw-bold text-light fs-5">{{ total_attempts }}</div>
+        <div class="text-secondary small" style="font-size: 0.8rem;">Jami urinish</div>
+      </div>
+      <div class="card-pysphere py-2 px-3 text-center">
+        <div class="fw-bold text-success fs-5">{{ accepted_attempts }}</div>
+        <div class="text-secondary small" style="font-size: 0.8rem;">Muvaffaqiyatli</div>
+      </div>
+      <div class="card-pysphere py-2 px-3 text-center">
+        <div class="fw-bold text-warning fs-5">{{ solved_problems_count }}</div>
+        <div class="text-secondary small" style="font-size: 0.8rem;">Yechilgan masala</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Natijalar jadvali -->
+  <div class="card-pysphere">
+    <div class="table-responsive-custom">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Masala</th>
+            <th>Til</th>
+            <th>Holati</th>
+            <th>Ijro vaqti</th>
+            <th>Testlar</th>
+            <th>Vaqti</th>
+            <th>Kod</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in submissions %}
+          <tr>
+            <td class="fw-bold">
+              <a href="{% url 'laboratory:detail' sub.task.slug %}" class="text-light text-decoration-none">
+                {{ sub.task.title }}
+              </a>
+            </td>
+            <td><span class="badge-custom badge-dark">{{ sub.task.language.name }}</span></td>
+            <td>
+              {% if sub.status == 'accepted' %}
+                <span class="badge-custom badge-green"><i class="bi bi-check-lg"></i> Qabul qilindi</span>
+              {% elif sub.status == 'compilation_error' %}
+                <span class="badge-custom badge-red"><i class="bi bi-x-octagon"></i> Kompilyatsiya xatosi</span>
+              {% elif sub.status == 'runtime_error' %}
+                <span class="badge-custom badge-red"><i class="bi bi-exclamation-octagon"></i> Runtime xato</span>
+              {% elif sub.status == 'time_limit_exceeded' %}
+                <span class="badge-custom badge-orange"><i class="bi bi-stopwatch"></i> Vaqt oshdi</span>
+              {% else %}
+                <span class="badge-custom badge-red"><i class="bi bi-x-lg"></i> Noto'g'ri natija</span>
+              {% endif %}
+            </td>
+            <td class="text-secondary">{{ sub.execution_time_ms }} ms</td>
+            <td>
+              <span class="{% if sub.is_passed %}text-success{% else %}text-danger{% endif %} fw-bold">
+                {{ sub.passed_tests_count }}/{{ sub.total_tests_count }}
+              </span>
+            </td>
+            <td class="text-secondary small">{{ sub.submitted_at|date:"d.m.Y H:i:s" }}</td>
+            <td>
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#subCode{{ sub.id }}">
+                <i class="bi bi-code"></i> Ko'rish
+              </button>
+            </td>
+          </tr>
+          <!-- Collapsible code & error -->
+          <tr class="collapse" id="subCode{{ sub.id }}">
+            <td colspan="7" class="bg-black p-3">
+              {% if sub.compiler_output %}
+                <div class="mb-2">
+                  <span class="text-danger small fw-bold">Kompilyator xabari:</span>
+                  <pre class="text-danger small mb-0">{{ sub.compiler_output }}</pre>
+                </div>
+              {% endif %}
+              {% if sub.stderr %}
+                <div class="mb-2">
+                  <span class="text-danger small fw-bold">Xatolik (stderr):</span>
+                  <pre class="text-danger small mb-0">{{ sub.stderr }}</pre>
+                </div>
+              {% endif %}
+              <div>
+                <span class="text-muted small fw-bold">Yuborilgan kod:</span>
+                <pre class="text-light small mb-0 font-code">{{ sub.code }}</pre>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">Hozircha laboratoriya topshiriqlari yuborilmagan.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

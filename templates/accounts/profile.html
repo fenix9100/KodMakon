@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Profil Sozlamalari — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <!-- Profil Kartasi -->
+      <div class="card-pysphere text-center mb-4">
+        <div class="mb-3">
+          {% if user.avatar %}
+            <img src="{{ user.avatar.url }}" alt="Avatar" class="rounded-circle border border-warning" style="width: 100px; height: 100px; object-fit: cover;">
+          {% else %}
+            <div class="rounded-circle bg-dark border border-secondary text-warning d-inline-flex align-items-center justify-content-center" style="width: 100px; height: 100px; font-size: 2.5rem;">
+              {{ user.full_name|default:user.phone|slice:":1" }}
+            </div>
+          {% endif %}
+        </div>
+        <h4 class="fw-bold mb-1">{{ user.full_name|default:"Talaba" }}</h4>
+        <p class="text-muted small mb-2">{{ user.phone }}</p>
+        <span class="badge bg-warning text-dark px-3 py-1 mb-3">{{ user.get_role_display }}</span>
+
+        <div class="d-flex justify-content-around border-top border-secondary pt-3 text-center">
+          <div>
+            <div class="fw-bold fs-5">{{ user.xp }}</div>
+            <div class="text-muted small">XP Ball</div>
+          </div>
+          <div>
+            <div class="fw-bold fs-5">{{ user.streak_days }}</div>
+            <div class="text-muted small">Kun ketma-ket</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Maxfiylik Sozlamasi -->
+      <div class="card-pysphere">
+        <h6 class="fw-bold mb-2"><i class="bi bi-shield-check me-2 text-info"></i>Faollar jadvali</h6>
+        <p class="text-muted small mb-3">Ismingiz va natijalaringiz peshqadamlar jadvalida ko'rinishini boshqaring.</p>
+        <form method="post" action="{% url 'accounts:profile' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="toggle_leaderboard">
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="hideLeaderboard" name="hide_from_leaderboard" {% if user.hide_from_leaderboard %}checked{% endif %}>
+            <label class="form-check-label text-muted small" for="hideLeaderboard">Meni faollar jadvalida ko'rsatma</label>
+          </div>
+          <button type="submit" class="btn btn-sm btn-secondary-custom w-100">Saqlash</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <!-- Ma'lumotlarni tahrirlash -->
+      <div class="card-pysphere mb-4">
+        <h5 class="fw-bold mb-3 brand-font"><i class="bi bi-person-lines-fill me-2 text-warning"></i>Shaxsiy ma'lumotlar</h5>
+        <form method="post" action="{% url 'accounts:profile' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_info">
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">F.I.SH</label>
+              <input type="text" name="full_name" class="form-control form-control-custom" value="{{ user.full_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Telefon (o'zgartirib bo'lmaydi)</label>
+              <input type="text" class="form-control form-control-custom bg-black text-muted" value="{{ user.phone }}" disabled>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Telegram foydalanuvchi nomi</label>
+              <div class="input-group">
+                <span class="input-group-text bg-dark border-secondary text-muted">@</span>
+                <input type="text" name="telegram" class="form-control form-control-custom" value="{{ user.telegram }}">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Profil surati (Avatar)</label>
+              <input type="file" name="avatar" class="form-control form-control-custom" accept="image/*">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-orange">
+            <i class="bi bi-save me-1"></i> O'zgarishlarni saqlash
+          </button>
+        </form>
+      </div>
+
+      <!-- Parolni almashtirish -->
+      <div class="card-pysphere mb-4">
+        <h5 class="fw-bold mb-3 brand-font"><i class="bi bi-key-fill me-2 text-danger"></i>Parolni almashtirish</h5>
+        <form method="post" action="{% url 'accounts:profile' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="change_password">
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Joriy parol</label>
+              <input type="password" name="old_password" class="form-control form-control-custom" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-muted small fw-bold">Yangi parol (kamida 6 ta belgi)</label>
+              <input type="password" name="new_password" class="form-control form-control-custom" required minlength="6">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-secondary-custom">
+            <i class="bi bi-arrow-repeat me-1"></i> Parolni yangilash
+          </button>
+        </form>
+      </div>
+
+      <!-- Qurilmalarim (Multi-device management, max 2) -->
+      <div class="card-pysphere">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="fw-bold mb-0 brand-font"><i class="bi bi-laptop me-2 text-info"></i>Qurilmalarim</h5>
+            <p class="text-muted small mb-0">Bir vaqtda ruxsat etilgan: 2 ta qurilma.</p>
+          </div>
+          <span class="badge bg-secondary">{{ devices.count }} ta faol</span>
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+          {% for dev in devices %}
+          <div class="p-3 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <div class="fw-bold text-light">
+                <i class="bi bi-display me-1 text-warning"></i> {{ dev.device_name }}
+                {% if dev.session_key == current_session_key %}
+                  <span class="badge bg-success ms-2 small">Joriy qurilma</span>
+                {% endif %}
+              </div>
+              <div class="text-muted small">
+                IP: {{ dev.ip_address|default:"127.0.0.1" }} &nbsp;•&nbsp; Oxirgi faollik: {{ dev.last_active|date:"d.m.Y H:i" }}
+              </div>
+            </div>
+            {% if dev.session_key != current_session_key %}
+            <form action="{% url 'accounts:remove_device' dev.id %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Haqiqatan ham ushbu qurilmadan chiqishni xohlaysizmi?')">
+                <i class="bi bi-x-circle me-1"></i> Chiqarish
+              </button>
+            </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

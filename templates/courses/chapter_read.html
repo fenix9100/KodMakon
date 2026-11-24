@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}{{ chapter.chapter_number }}-bob: {{ chapter.title }} — {{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 900px;">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'courses:catalog' %}">Kutubxona</a></li>
+      <li class="breadcrumb-item"><span class="text-secondary">{{ book.title }}</span></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ chapter.chapter_number }}-bob</li>
+    </ol>
+  </nav>
+
+  <!-- Bob Sarlavhasi & Metrikalar -->
+  <div class="mb-4 pb-3 border-bottom border-secondary">
+    <div class="badge-custom badge-orange mb-2">
+      {{ chapter.chapter_number }}-bob &nbsp;•&nbsp; {{ chapter.word_count }} so'z
+    </div>
+    <h1 class="display-6 fw-bold brand-font mb-2">{{ chapter.title }}</h1>
+    
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 text-secondary small mt-3">
+      <div>
+        <i class="bi bi-clock me-1"></i> O'qish vaqti: ~{{ chapter.word_count|default:1000|divisibleby:250|yesno:"4,6" }} daqiqa
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-secondary-custom" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas">
+          <i class="bi bi-list-nested me-1 text-warning"></i> Mundarija ({{ all_chapters|length }})
+        </button>
+        <!-- Bog'liq Laboratoriya Mashqiga O'tish Tugmasi -->
+        {% if related_lab %}
+        <a href="{% url 'laboratory:detail' related_lab.slug %}" class="btn btn-sm btn-orange">
+          <i class="bi bi-cpu me-1"></i> Laboratoriya: {{ related_lab.title }}
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Bob Matni -->
+  <article class="chapter-content text-light mb-5 fs-6" style="line-height: 1.8;">
+    <div class="p-3 p-md-4 rounded bg-dark border border-secondary mb-4">
+      {{ chapter.content|linebreaks }}
+    </div>
+
+    <!-- Xulosa Jadvali -->
+    {% if chapter.summary %}
+    <div class="card-pysphere mb-4 border-warning">
+      <h5 class="fw-bold mb-3 brand-font text-warning">
+        <i class="bi bi-card-checklist me-2"></i>Bob Xulosasi
+      </h5>
+      <div class="p-3 rounded bg-black border border-secondary font-code small text-light">
+        {{ chapter.summary|linebreaks }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Talaba Ishi (Amaliy Vazifa) -->
+    {% if chapter.student_work %}
+    <div class="card-pysphere mb-4 border-info">
+      <h5 class="fw-bold mb-2 brand-font text-info">
+        <i class="bi bi-pencil-square me-2"></i>Talaba ishi
+      </h5>
+      <p class="text-muted small mb-3">Bobni mustahkamlash uchun mustaqil amaliy topshiriq:</p>
+      <div class="p-3 rounded bg-black border border-secondary small text-light">
+        {{ chapter.student_work|linebreaks }}
+      </div>
+      {% if related_lab %}
+      <div class="mt-3">
+        <a href="{% url 'laboratory:detail' related_lab.slug %}" class="btn btn-sm btn-orange">
+          <i class="bi bi-play-circle me-1"></i> Laboratoriyada kodni yozib tekshirish
+        </a>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Bob tushunarli bo'ldimi? (Fikr bildirish vidjeti) -->
+    {% if user.is_authenticated %}
+    <div class="card-pysphere text-center py-4 mb-4">
+      <h6 class="fw-bold mb-2">Ushbu bob tushunarli bo'ldimi?</h6>
+      <p class="text-muted small mb-3">Sizning fikringiz o'quv materiallarini takomillashtirishga yordam beradi.</p>
+      <div class="d-flex justify-content-center gap-2" id="feedbackButtons">
+        <button type="button" class="btn btn-sm btn-outline-success px-4" onclick="sendFeedback('positive')">
+          <i class="bi bi-hand-thumbs-up me-1"></i> Ha, tushunarli
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger px-4" onclick="sendFeedback('negative')">
+          <i class="bi bi-hand-thumbs-down me-1"></i> Yo'q, qiyin
+        </button>
+      </div>
+      <div id="feedbackResult" class="text-success small mt-2 d-none">
+        <i class="bi bi-check-circle me-1"></i> Rahmat, fikringiz qabul qilindi!
+      </div>
+    </div>
+    {% endif %}
+  </article>
+
+  <!-- Navigatsiya: Oldingi / Keyingi Bob -->
+  <div class="d-flex justify-content-between align-items-center gap-3 pt-3 border-top border-secondary">
+    {% if prev_chapter %}
+      <a href="{% url 'courses:chapter_read' book.slug prev_chapter.slug %}" class="btn btn-secondary-custom">
+        <i class="bi bi-arrow-left me-1"></i> Oldingi: {{ prev_chapter.chapter_number }}-bob
+      </a>
+    {% else %}
+      <div></div>
+    {% endif %}
+
+    {% if next_chapter %}
+      <a href="{% url 'courses:chapter_read' book.slug next_chapter.slug %}" class="btn btn-orange">
+        Keyingi: {{ next_chapter.chapter_number }}-bob <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    {% else %}
+      <a href="{% url 'courses:catalog' %}" class="btn btn-secondary-custom">
+        <i class="bi bi-check-all me-1"></i> Kitob tugadi (Katalogga qaytish)
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Boblar Mundarijasi (Offcanvas Sidebar) -->
+  <div class="offcanvas offcanvas-start bg-dark text-light border-secondary" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+    <div class="offcanvas-header border-bottom border-secondary">
+      <h5 class="offcanvas-title fw-bold text-light" id="tocOffcanvasLabel">
+        <i class="bi bi-book me-2 text-warning"></i>{{ book.title }}
+      </h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+      <div class="list-group list-group-flush bg-dark">
+        {% for ch in all_chapters %}
+        <a href="{% url 'courses:chapter_read' book.slug ch.slug %}" 
+           class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center {% if ch.id == chapter.id %}active bg-primary border-primary{% endif %}">
+          <div>
+            <span class="fw-bold {% if ch.id == chapter.id %}text-white{% else %}text-warning{% endif %} me-2">{{ ch.chapter_number }}-bob:</span>
+            <span>{{ ch.title }}</span>
+          </div>
+          <span class="badge bg-secondary small">{{ ch.word_count }} so'z</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function sendFeedback(type) {
+  fetch('/api/bob-fikr/{{ chapter.id }}/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: 'feedback=' + encodeURIComponent(type)
+  }).then(r => r.json()).then(data => {
+    if (data.ok) {
+      document.getElementById('feedbackButtons').classList.add('d-none');
+      document.getElementById('feedbackResult').classList.remove('d-none');
+    }
+  });
+}
+</script>
+{% endblock %}

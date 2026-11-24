@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Talabalar Topshiriqlari — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}">Boshqaruv</a></li>
+          <li class="breadcrumb-item active">Topshiriqlar hisoboti</li>
+        </ol>
+      </nav>
+      <h3 class="fw-bold brand-font mb-0">Talabalar Topshirgan Ishlari va Natijalari</h3>
+    </div>
+    <div>
+      <a href="{% url 'results:admin_stats' %}" class="btn btn-outline-info btn-sm">
+        <i class="bi bi-bar-chart-fill me-1"></i> Kurslar bo'yicha grafika
+      </a>
+    </div>
+  </div>
+
+  <!-- Filtrlash -->
+  <div class="card-pysphere mb-4 p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <select name="talaba" class="form-select form-select-sm bg-dark text-light border-secondary">
+          <option value="">Barcha talabalar</option>
+          {% for st in students %}
+            <option value="{{ st.id }}" {% if current_student == st.id|stringformat:"s" %}selected{% endif %}>{{ st.full_name|default:st.phone }} ({{ st.phone }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <select name="holat" class="form-select form-select-sm bg-dark text-light border-secondary">
+          <option value="">Barcha holatlar</option>
+          <option value="passed" {% if current_status == 'passed' %}selected{% endif %}>Muvaffaqiyatli (O'tganlar)</option>
+          <option value="failed" {% if current_status == 'failed' %}selected{% endif %}>Xato / Yiqilganlar</option>
+        </select>
+      </div>
+
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-sm btn-orange w-100">
+          <i class="bi bi-funnel me-1"></i> Filtrlash
+        </button>
+        {% if current_student or current_status %}
+          <a href="{% url 'admin_panel:submissions_list' %}" class="btn btn-sm btn-outline-secondary text-light">
+            <i class="bi bi-x-lg"></i>
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- 1. Laboratoriya mashqlari topshiriqlari -->
+  <div class="card-pysphere mb-4 p-4">
+    <h5 class="fw-bold text-light mb-3"><i class="bi bi-cpu me-2 text-warning"></i>Laboratoriya mashqlari yechimlari</h5>
+    {% if lab_submissions %}
+    <div class="table-responsive-custom">
+      <table class="table-custom small">
+        <thead>
+          <tr>
+            <th>Vaqt</th>
+            <th>Talaba</th>
+            <th>Masala</th>
+            <th>Til</th>
+            <th>Holati</th>
+            <th>Testlar</th>
+            <th>Ijro vaqti</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in lab_submissions %}
+          <tr>
+            <td class="text-secondary">{{ sub.submitted_at|date:"d.m.Y H:i" }}</td>
+            <td class="fw-bold text-light">{{ sub.user.full_name|default:sub.user.phone }}</td>
+            <td class="text-secondary">{{ sub.task.title }}</td>
+            <td><span class="badge-custom badge-dark">{{ sub.task.language.name }}</span></td>
+            <td>
+              {% if sub.is_passed %}
+                <span class="badge-custom badge-green"><i class="bi bi-check-lg"></i> Qabul qilindi</span>
+              {% else %}
+                <span class="badge-custom badge-red"><i class="bi bi-x-lg"></i> {{ sub.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td>{{ sub.passed_tests_count }}/{{ sub.total_tests_count }}</td>
+            <td class="text-muted">{{ sub.execution_time_ms }} ms</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">Laboratoriya topshiriqlari topilmadi.</p>
+    {% endif %}
+  </div>
+
+  <!-- 2. Vazifalar va Sinovlar topshiriqlari -->
+  <div class="card-pysphere p-4">
+    <h5 class="fw-bold text-light mb-3"><i class="bi bi-journal-check me-2 text-success"></i>Uy vazifalari va Sinovlar topshiriqlari</h5>
+    {% if quiz_submissions %}
+    <div class="table-responsive-custom">
+      <table class="table-custom small">
+        <thead>
+          <tr>
+            <th>Vaqt</th>
+            <th>Talaba</th>
+            <th>Topshiriq nomi</th>
+            <th>Turi</th>
+            <th>Natija (Ball)</th>
+            <th>Holati</th>
+            <th>Baholovchi fikri</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for qsub in quiz_submissions %}
+          <tr>
+            <td class="text-secondary">{{ qsub.submitted_at|date:"d.m.Y H:i" }}</td>
+            <td class="fw-bold text-light">{{ qsub.user.full_name|default:qsub.user.phone }}</td>
+            <td class="text-secondary">{{ qsub.assignment.title }}</td>
+            <td>
+              <span class="badge-custom {% if qsub.assignment.assignment_type == 'homework' %}badge-green{% else %}badge-orange{% endif %}">
+                {{ qsub.assignment.get_assignment_type_display }}
+              </span>
+            </td>
+            <td class="fw-bold {% if qsub.is_passed %}text-success{% else %}text-danger{% endif %}">
+              {{ qsub.score }}%
+            </td>
+            <td>
+              {% if qsub.is_passed %}
+                <span class="badge-custom badge-green"><i class="bi bi-check-lg"></i> O'tdi</span>
+              {% else %}
+                <span class="badge-custom badge-red"><i class="bi bi-x-lg"></i> O'tmadi</span>
+              {% endif %}
+            </td>
+            <td class="text-secondary">{{ qsub.feedback|default:"-" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">Vazifa va sinov topshiriqlari topilmadi.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

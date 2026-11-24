@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Laboratoriya Boshqaruvi — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}">Boshqaruv</a></li>
+          <li class="breadcrumb-item active">Laboratoriya</li>
+        </ol>
+      </nav>
+      <h3 class="fw-bold brand-font mb-0">Laboratoriya Mashg'ulotlari Boshqaruvi</h3>
+    </div>
+    <div>
+      <a href="{% url 'admin_panel:lab_create' %}" class="btn btn-orange btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Yangi Mashq yaratish
+      </a>
+    </div>
+  </div>
+
+  <div class="card-pysphere p-4">
+    <div class="table-responsive-custom">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Tartib</th>
+            <th>Masala Nomi</th>
+            <th>Dasturlash Tili</th>
+            <th>Qiyinlik</th>
+            <th>Format</th>
+            <th>Test keyslar</th>
+            <th>Holati</th>
+            <th class="text-end">Amallar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in tasks %}
+          <tr>
+            <td class="text-secondary fw-bold">#{{ task.order }}</td>
+            <td>
+              <div class="fw-bold text-light">{{ task.title }}</div>
+              <div class="text-secondary small">/lab/{{ task.slug }}/</div>
+            </td>
+            <td>
+              <span class="badge-custom badge-dark text-warning">{{ task.language.name }}</span>
+            </td>
+            <td>
+              <span class="badge-custom {% if task.difficulty == 'easy' %}badge-green{% elif task.difficulty == 'medium' %}badge-orange{% else %}badge-red{% endif %}">
+                {{ task.get_difficulty_display }}
+              </span>
+            </td>
+            <td><span class="badge-custom badge-dark">{{ task.get_task_format_display }}</span></td>
+            <td>
+              <span class="badge-custom badge-blue">
+                {{ task.test_cases.count }} ta test
+              </span>
+            </td>
+            <td>
+              {% if task.status == 'published' %}
+                <span class="badge-custom badge-green"><i class="bi bi-check-circle me-1"></i> Nashr qilingan</span>
+              {% else %}
+                <span class="badge-custom badge-orange"><i class="bi bi-pencil me-1"></i> Qoralama</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a href="{% url 'laboratory:detail' task.slug %}" class="btn btn-outline-info" target="_blank" title="Talaba sifatida ochish">
+                  <i class="bi bi-play-circle"></i>
+                </a>
+                <a href="{% url 'admin_panel:lab_edit' task.slug %}" class="btn btn-secondary-custom" title="Tahrirlash">
+                  <i class="bi bi-pencil"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-4 text-muted">Hozircha laboratoriya mashqi mavjud emas.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

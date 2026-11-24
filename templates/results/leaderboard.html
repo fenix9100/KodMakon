@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Faollar Jadvali — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 900px;">
+  <!-- Sarlavha -->
+  <div class="text-center mb-4">
+    <div class="badge-custom badge-orange mb-2">
+      <i class="bi bi-trophy-fill"></i> Reyting & Peshqadamlar
+    </div>
+    <h2 class="display-6 fw-bold brand-font mb-1">Faollar jadvali</h2>
+    <p class="text-muted small">Universitetning eng tirishqoq talabalari va ularning yutuqlari</p>
+  </div>
+
+  <!-- Davr bo'yicha filter tablari -->
+  <div class="d-flex justify-content-center mb-4">
+    <div class="btn-group p-1 bg-dark rounded border border-secondary" role="group">
+      <a href="?davr=weekly" class="btn btn-sm {% if period == 'weekly' %}btn-warning text-dark fw-bold{% else %}btn-dark text-secondary{% endif %} px-3">Haftalik</a>
+      <a href="?davr=monthly" class="btn btn-sm {% if period == 'monthly' %}btn-warning text-dark fw-bold{% else %}btn-dark text-secondary{% endif %} px-3">Oylik</a>
+      <a href="?davr=all_time" class="btn btn-sm {% if period == 'all_time' %}btn-warning text-dark fw-bold{% else %}btn-dark text-secondary{% endif %} px-3">Butun davr</a>
+    </div>
+  </div>
+
+  <!-- Foydalanuvchining o'z o'rni haqida xabar -->
+  {% if user_rank %}
+  <div class="card-pysphere mb-4 border-warning text-center py-3 bg-dark">
+    <span class="text-light">
+      Siz <strong class="text-warning fs-5">#{{ user_rank }}</strong>-o'rindasiz &nbsp;•&nbsp; 
+      Jami ballingiz: <strong class="text-warning">{{ current_user.xp }} XP</strong>
+    </span>
+  </div>
+  {% endif %}
+
+  <!-- Peshqadamlar jadvali -->
+  <div class="card-pysphere p-0 overflow-hidden">
+    <div class="table-responsive-custom border-0">
+      <table class="table-custom mb-0">
+        <thead>
+          <tr>
+            <th style="width: 70px;" class="text-center">O'rin</th>
+            <th>Talaba</th>
+            <th>Ketma-ket</th>
+            <th>O'qish vaqti</th>
+            <th class="text-end">XP Ballari</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for st in top_students %}
+          <tr {% if st.id == current_user.id %}style="background-color: rgba(249, 115, 22, 0.1);"{% endif %}>
+            <td class="text-center fw-bold fs-6">
+              {% if forloop.counter == 1 %}
+                <span class="text-warning"><i class="bi bi-trophy-fill"></i> 1</span>
+              {% elif forloop.counter == 2 %}
+                <span class="text-secondary"><i class="bi bi-award-fill"></i> 2</span>
+              {% elif forloop.counter == 3 %}
+                <span class="text-info"><i class="bi bi-award-fill"></i> 3</span>
+              {% else %}
+                <span class="text-muted">{{ forloop.counter }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="fw-bold text-light">
+                {{ st.full_name|default:"Talaba" }}
+                {% if st.id == current_user.id %}
+                  <span class="badge bg-warning text-dark ms-1 small">Siz</span>
+                {% endif %}
+              </div>
+              <div class="text-secondary small" style="font-size: 0.8rem;">
+                {{ st.phone|slice:":7" }}***{{ st.phone|slice:"-2:" }}
+              </div>
+            </td>
+            <td>
+              <span class="badge-custom badge-orange small">
+                <i class="bi bi-fire"></i> {{ st.streak_days }} kun
+              </span>
+            </td>
+            <td class="text-secondary small">
+              <i class="bi bi-clock me-1 text-info"></i> {{ st.total_study_minutes }} daqiqa
+            </td>
+            <td class="text-end fw-bold text-warning fs-6">
+              {{ st.xp }} XP
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">Hozircha reyting ma'lumotlari mavjud emas.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

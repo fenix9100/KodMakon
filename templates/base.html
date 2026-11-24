@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="uz" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>{% block title %}PySphere Universiteti — Masofaviy Ta'lim Platformasi{% endblock %}</title>
+  
+  <!-- Bootstrap 5 & Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  
+  <!-- Custom PySphere CSS -->
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Asosiy Navigatsiya Paneli -->
+  <nav class="navbar navbar-expand-lg navbar-pysphere sticky-top">
+    <div class="container-fluid px-3 px-lg-4">
+      <a class="brand-logo" href="{% url 'courses:catalog' %}">
+        <span class="brand-dot"></span>
+        <span>PySphere<span class="text-secondary fw-normal">.uz</span></span>
+      </a>
+
+      <button class="navbar-toggler border-secondary text-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarMain">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom {% if request.resolver_match.url_name == 'catalog' or request.resolver_match.url_name == 'books' %}active{% endif %}" href="{% url 'courses:catalog' %}">
+              <i class="bi bi-book me-1"></i> Kitoblar
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom {% if request.resolver_match.url_name == 'paths' %}active{% endif %}" href="{% url 'courses:paths' %}">
+              <i class="bi bi-compass me-1"></i> O'quv yo'llari
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom {% if request.resolver_match.url_name == 'search' %}active{% endif %}" href="{% url 'courses:search' %}">
+              <i class="bi bi-search me-1"></i> Qidiruv
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom {% if 'lab' in request.path %}active{% endif %}" href="{% url 'laboratory:list' %}">
+              <i class="bi bi-cpu me-1"></i> Laboratoriya
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom {% if 'vazifa' in request.path or 'sinov' in request.path %}active{% endif %}" href="{% url 'courses:homework' %}">
+              <i class="bi bi-journal-check me-1"></i> Vazifalar
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom {% if request.resolver_match.url_name == 'leaderboard' %}active{% endif %}" href="{% url 'results:leaderboard' %}">
+              <i class="bi bi-trophy me-1"></i> Faollar
+            </a>
+          </li>
+        </ul>
+
+        <!-- O'ng tomon: Talaba/Mehmon holati -->
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          {% if user.is_authenticated %}
+            <!-- Jonli faollar ko'rsatkichi -->
+            <a href="{% url 'results:leaderboard' %}" class="badge-custom badge-green text-decoration-none d-none d-md-inline-flex">
+              <span class="spinner-grow spinner-grow-sm text-success" style="width: 8px; height: 8px;"></span>
+              <span>Faollar: {{ active_students_count }} ta bugun</span>
+            </a>
+
+            <!-- Shaxsiy natijalar -->
+            <a href="{% url 'results:my_results' %}" class="nav-link-custom text-decoration-none">
+              <i class="bi bi-clock-history me-1"></i> Natijalarim
+            </a>
+
+            <!-- Kabinet -->
+            <a href="{% url 'accounts:cabinet' %}" class="btn btn-sm btn-secondary-custom">
+              <i class="bi bi-grid-fill me-1"></i> Kabinet
+            </a>
+
+            <!-- Profil menyusi -->
+            <div class="dropdown">
+              <button class="btn btn-sm btn-secondary-custom dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-person-circle"></i>
+                <span class="d-none d-sm-inline">{{ user.full_name|default:user.phone }}</span>
+                <span class="badge bg-warning text-dark ms-1">{{ user.xp }} XP</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end border-secondary shadow">
+                <li><h6 class="dropdown-header text-muted">{{ user.phone }}</h6></li>
+                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-gear me-2"></i> Sozlamalar</a></li>
+                {% if user.is_admin_user %}
+                  <li><hr class="dropdown-divider border-secondary"></li>
+                  <li><h6 class="dropdown-header text-warning"><i class="bi bi-shield-lock me-1"></i> Boshqaruv</h6></li>
+                  <li><a class="dropdown-item" href="{% url 'admin_panel:dashboard' %}"><i class="bi bi-speedometer2 me-2 text-warning"></i> Boshqaruv Markazi</a></li>
+                  <li><a class="dropdown-item" href="{% url 'admin_panel:books_list' %}"><i class="bi bi-book me-2 text-primary"></i> Kitoblar & Boblar</a></li>
+                  <li><a class="dropdown-item" href="{% url 'admin_panel:lab_list' %}"><i class="bi bi-cpu me-2 text-warning"></i> Laboratoriya</a></li>
+                  <li><a class="dropdown-item" href="{% url 'admin_panel:assignments_list' %}"><i class="bi bi-journal-check me-2 text-success"></i> Vazifa & Sinovlar</a></li>
+                  <li><a class="dropdown-item" href="{% url 'results:admin_stats' %}"><i class="bi bi-bar-chart-fill me-2 text-info"></i> Statistika & Hisobot</a></li>
+                  <li><a class="dropdown-item" href="/admin/"><i class="bi bi-sliders me-2 text-light"></i> Django Admin</a></li>
+                {% endif %}
+                <li><hr class="dropdown-divider border-secondary"></li>
+                <li>
+                  <form action="{% url 'accounts:logout' %}" method="post" class="px-2 py-1">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                      <i class="bi bi-box-arrow-right me-1"></i> Chiqish
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+
+          {% else %}
+            <!-- Mehmon holatida -->
+            <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-orange">
+              <i class="bi bi-box-arrow-in-right me-1"></i> Kirish
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Bildirishnomalar (Flash Messages) -->
+  <div class="container-fluid px-3 px-lg-4 mt-3">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show border-0 bg-dark text-light border-start border-4 border-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">
+          <i class="bi {% if message.tags == 'success' %}bi-check-circle-fill text-success{% elif message.tags == 'error' %}bi-exclamation-triangle-fill text-danger{% else %}bi-info-circle-fill text-info{% endif %} me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <!-- Asosiy Kontent -->
+  <main class="flex-grow-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto py-4 border-top border-secondary" style="background-color: #080c14;">
+    <div class="container-fluid px-3 px-lg-4">
+      <div class="row align-items-center">
+        <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
+          <span class="brand-font fw-bold fs-6">PySphere Universitet Masofaviy Ta'lim Platformasi</span>
+          <p class="text-muted small mb-0 mt-1">Universitetning ichki ta'lim jarayonlari, laboratoriya va baholash tizimi.</p>
+        </div>
+        <div class="col-md-6 text-center text-md-end">
+          <div class="d-flex justify-content-center justify-content-md-end gap-3 text-muted small">
+            <a href="{% url 'courses:catalog' %}" class="text-muted text-decoration-none">Kitoblar</a>
+            <a href="{% url 'laboratory:list' %}" class="text-muted text-decoration-none">Laboratoriya</a>
+            <a href="{% url 'courses:paths' %}" class="text-muted text-decoration-none">O'quv yo'llari</a>
+            <a href="{% url 'results:leaderboard' %}" class="text-muted text-decoration-none">Faollar</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bootstrap 5 JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Kitoblar Katalogi — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Hero Banner -->
+  <div class="card-pysphere mb-5 text-center py-5 px-3 border-secondary" style="background: linear-gradient(180deg, #131b2e 0%, #0b0f19 100%);">
+    <div class="badge-custom badge-orange mb-3">
+      <i class="bi bi-mortarboard-fill"></i> Universitet Masofaviy Ta'limi
+    </div>
+    <h1 class="display-5 fw-bold mb-3 brand-font">O'zbek tilida dasturlash va muhandislik kitoblari</h1>
+    <p class="text-secondary fs-6 mx-auto mb-4" style="max-width: 650px;">
+      Universitet talabalari va barcha mustaqil o'rganuvchilar uchun ochiq nazariya, 
+      ishlaydigan kod namunalari va amaliy laboratoriya mashg'ulotlari.
+    </p>
+
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a href="#sectionsList" class="btn btn-orange">
+        <i class="bi bi-book-half me-1"></i> Kitoblarni ko'rish
+      </a>
+      <a href="{% url 'laboratory:list' %}" class="btn btn-secondary-custom">
+        <i class="bi bi-cpu me-1"></i> Laboratoriyaga o'tish
+      </a>
+    </div>
+
+    <div class="d-flex justify-content-center gap-4 text-secondary small mt-4 pt-3 border-top border-secondary">
+      <div><strong class="text-light fs-6">{{ sections.count }}</strong> ta yo'nalish</div>
+      <div>•</div>
+      <div><strong class="text-light fs-6">{{ total_books }}</strong> ta kitob</div>
+      <div>•</div>
+      <div><strong class="text-light fs-6">{{ total_chapters }}</strong> ta bob</div>
+    </div>
+  </div>
+
+  <!-- Bo'limlar va Kitoblar ro'yxati -->
+  <div id="sectionsList">
+    {% for sec in sections %}
+    <div class="mb-5">
+      <div class="d-flex justify-content-between align-items-center mb-3 border-bottom border-secondary pb-2">
+        <div>
+          <h3 class="fw-bold mb-1 brand-font">
+            <i class="bi {{ sec.icon }} me-2 text-warning"></i>{{ sec.name }}
+          </h3>
+          {% if sec.description %}
+            <p class="text-muted small mb-0">{{ sec.description }}</p>
+          {% endif %}
+        </div>
+        {% if sec.execution_language_hint %}
+          <span class="badge-custom badge-blue">
+            <i class="bi bi-play-circle"></i> {{ sec.execution_language_hint|upper }} muhiti
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for b in sec.books.all %}
+        <div class="col">
+          <div class="card-pysphere h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge-custom badge-green">
+                  <i class="bi bi-unlock-fill"></i> Barcha uchun ochiq
+                </span>
+                <span class="text-muted small">
+                  {{ b.chapters.count }} bob
+                </span>
+              </div>
+              <h5 class="fw-bold text-light mb-2">{{ b.title }}</h5>
+              <p class="text-muted small mb-3">
+                {{ b.description|truncatewords:20 }}
+              </p>
+            </div>
+
+            <div class="pt-3 border-top border-secondary d-flex justify-content-between align-items-center">
+              {% with first_ch=b.chapters.first %}
+                {% if first_ch %}
+                  <a href="{% url 'courses:chapter_read' b.slug first_ch.slug %}" class="btn btn-sm btn-orange w-100">
+                    <i class="bi bi-book-half me-1"></i> O'qishni boshlash
+                  </a>
+                {% else %}
+                  <span class="text-muted small">Boblar tayyorlanmoqda</span>
+                {% endif %}
+              {% endwith %}
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+          <p class="text-muted small fst-italic">Ushbu bo'limga tez orada yangi kitoblar joylanadi.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

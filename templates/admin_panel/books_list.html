@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Kitoblar Boshqaruvi — PySphere Universiteti{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Sarlavha -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}">Boshqaruv</a></li>
+          <li class="breadcrumb-item active">Kitoblar</li>
+        </ol>
+      </nav>
+      <h3 class="fw-bold brand-font mb-0">Kitoblar va Boblar Boshqaruvi</h3>
+    </div>
+    <div>
+      <a href="{% url 'admin_panel:book_create' %}" class="btn btn-orange btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Yangi Kitob qo'shish
+      </a>
+    </div>
+  </div>
+
+  <!-- Kitoblar Jadvali -->
+  <div class="card-pysphere p-4">
+    <div class="table-responsive-custom">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Tartib</th>
+            <th>Kitob Nomi</th>
+            <th>Yo'nalish / Bo'lim</th>
+            <th>Boblar soni</th>
+            <th>Holati</th>
+            <th>Kirish ruxsati</th>
+            <th class="text-end">Amallar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for book in books %}
+          <tr>
+            <td class="text-secondary fw-bold">#{{ book.order }}</td>
+            <td>
+              <div class="fw-bold text-light">{{ book.title }}</div>
+              <div class="text-secondary small">/kitoblar/{{ book.slug }}/</div>
+            </td>
+            <td>
+              <span class="badge-custom badge-dark">{{ book.section.name }}</span>
+            </td>
+            <td>
+              <a href="{% url 'admin_panel:chapters_list' book.slug %}" class="badge-custom badge-blue text-decoration-none">
+                <i class="bi bi-file-earmark-text me-1"></i> {{ book.chapters.count }} ta bob
+              </a>
+            </td>
+            <td>
+              {% if book.status == 'published' %}
+                <span class="badge-custom badge-green"><i class="bi bi-check-circle me-1"></i> Nashr qilingan</span>
+              {% elif book.status == 'draft' %}
+                <span class="badge-custom badge-orange"><i class="bi bi-pencil me-1"></i> Qoralama</span>
+              {% else %}
+                <span class="badge-custom badge-dark">Arxivlangan</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if book.is_public_free %}
+                <span class="badge-custom badge-green small">Barchaga ochiq</span>
+              {% else %}
+                <span class="badge-custom badge-dark small">Faqat talabalar</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <a href="{% url 'admin_panel:chapters_list' book.slug %}" class="btn btn-outline-warning" title="Boblar">
+                  <i class="bi bi-list-ol"></i> Boblar
+                </a>
+                <a href="{% url 'admin_panel:book_edit' book.slug %}" class="btn btn-secondary-custom" title="Tahrirlash">
+                  <i class="bi bi-pencil"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-4 text-muted">Hozircha hech qanday kitob qo'shilmagan.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
