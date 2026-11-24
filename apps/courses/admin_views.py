@@ -96,8 +96,12 @@ def admin_book_create_view(request):
 
         if not title:
             messages.error(request, "Kitob sarlavhasi kiritilishi shart.")
+        elif not section_id or not Section.objects.filter(id=section_id).exists():
+            messages.error(request, "Bo'lim (kategoriya) tanlanishi shart.")
+        elif Book.objects.filter(slug=slug).exists():
+            messages.error(request, f"«{slug}» identifikatori (slug) allaqachon mavjud. Iltimos, boshqa slug tanlang.")
         else:
-            section = get_object_or_404(Section, id=section_id)
+            section = Section.objects.get(id=section_id)
             book = Book.objects.create(
                 title=title,
                 slug=slug,
@@ -119,18 +123,28 @@ def admin_book_edit_view(request, slug):
     sections = Section.objects.all().order_by('name')
 
     if request.method == 'POST':
-        book.title = request.POST.get('title', '').strip()
-        book.slug = request.POST.get('slug', '').strip() or slugify(book.title)
+        title = request.POST.get('title', '').strip()
+        new_slug = request.POST.get('slug', '').strip() or slugify(title)
         section_id = request.POST.get('section')
-        book.section = get_object_or_404(Section, id=section_id)
-        book.description = request.POST.get('description', '').strip()
-        book.status = request.POST.get('status', ContentStatus.PUBLISHED)
-        book.is_public_free = 'is_public_free' in request.POST
-        book.badge_label = request.POST.get('badge_label', '').strip()
-        book.save()
 
-        messages.success(request, f"«{book.title}» kitobi ma'lumotlari yangilandi.")
-        return redirect('admin_panel:books_list')
+        if not title:
+            messages.error(request, "Kitob sarlavhasi kiritilishi shart.")
+        elif not section_id or not Section.objects.filter(id=section_id).exists():
+            messages.error(request, "Bo'lim (kategoriya) tanlanishi shart.")
+        elif Book.objects.filter(slug=new_slug).exclude(id=book.id).exists():
+            messages.error(request, f"«{new_slug}» identifikatori (slug) boshqa kitobda ishlatilgan.")
+        else:
+            book.title = title
+            book.slug = new_slug
+            book.section = Section.objects.get(id=section_id)
+            book.description = request.POST.get('description', '').strip()
+            book.status = request.POST.get('status', ContentStatus.PUBLISHED)
+            book.is_public_free = 'is_public_free' in request.POST
+            book.badge_label = request.POST.get('badge_label', '').strip()
+            book.save()
+
+            messages.success(request, f"«{book.title}» kitobi ma'lumotlari yangilandi.")
+            return redirect('admin_panel:books_list')
 
     return render(request, 'admin_panel/book_form.html', {'book': book, 'sections': sections, 'is_edit': True})
 
@@ -152,8 +166,15 @@ def admin_chapter_create_view(request, book_slug):
     if request.method == 'POST':
         title = request.POST.get('title', '').strip()
         slug = request.POST.get('slug', '').strip() or slugify(title)
-        chapter_number = int(request.POST.get('chapter_number', 1) or 1)
-        order = int(request.POST.get('order', chapter_number) or chapter_number)
+        try:
+            chapter_number = int(request.POST.get('chapter_number', 1) or 1)
+        except (ValueError, TypeError):
+            chapter_number = 1
+        try:
+            order = int(request.POST.get('order', chapter_number) or chapter_number)
+        except (ValueError, TypeError):
+            order = chapter_number
+
         content = request.POST.get('content', '').strip()
         summary = request.POST.get('summary', '').strip()
         student_work = request.POST.get('student_work', '').strip()
@@ -162,6 +183,8 @@ def admin_chapter_create_view(request, book_slug):
 
         if not title:
             messages.error(request, "Bob nomi kiritilishi shart.")
+        elif Chapter.objects.filter(book=book, slug=slug).exists():
+            messages.error(request, f"«{slug}» identifikatorli bob ushbu kitobda allaqachon mavjud.")
         else:
             word_count = len(content.split())
             chapter = Chapter.objects.create(
@@ -190,20 +213,42 @@ def admin_chapter_edit_view(request, book_slug, chapter_slug):
     chapter = get_object_or_404(Chapter, book=book, slug=chapter_slug)
 
     if request.method == 'POST':
-        chapter.title = request.POST.get('title', '').strip()
-        chapter.slug = request.POST.get('slug', '').strip() or slugify(chapter.title)
-        chapter.chapter_number = int(request.POST.get('chapter_number', chapter.chapter_number) or chapter.chapter_number)
-        chapter.order = int(request.POST.get('order', chapter.order) or chapter.order)
-        chapter.content = request.POST.get('content', '').strip()
-        chapter.summary = request.POST.get('summary', '').strip()
-        chapter.student_work = request.POST.get('student_work', '').strip()
-        chapter.status = request.POST.get('status', ContentStatus.PUBLISHED)
-        chapter.is_free_preview = 'is_free_preview' in request.POST
-        chapter.word_count = len(chapter.content.split())
-        chapter.save()
+        title = request.POST.get('title', '').strip()
+        new_slug = request.POST.get('slug', '').strip() or slugify(title)
+        try:
+            chapter_number = int(request.POST.get('chapter_number', chapter.chapter_number) or chapter.chapter_number)
+        except (ValueError, TypeError):
+            chapter_number = chapter.chapter_number
+        try:
+            order = int(request.POST.get('order', chapter.order) or chapter.order)
+        except (ValueError, TypeError):
+            order = chapter.order
 
-        messages.success(request, f"{chapter.chapter_number}-bob «{chapter.title}» yangilandi.")
-        return redirect('admin_panel:chapters_list', book_slug=book.slug)
+        content = request.POST.get('content', '').strip()
+        summary = request.POST.get('summary', '').strip()
+        student_work = request.POST.get('student_work', '').strip()
+        status = request.POST.get('status', ContentStatus.PUBLISHED)
+        is_free_preview = 'is_free_preview' in request.POST
+
+        if not title:
+            messages.error(request, "Bob nomi kiritilishi shart.")
+        elif Chapter.objects.filter(book=book, slug=new_slug).exclude(id=chapter.id).exists():
+            messages.error(request, f"«{new_slug}» identifikatorli boshqa bob ushbu kitobda mavjud.")
+        else:
+            chapter.title = title
+            chapter.slug = new_slug
+            chapter.chapter_number = chapter_number
+            chapter.order = order
+            chapter.content = content
+            chapter.summary = summary
+            chapter.student_work = student_work
+            chapter.status = status
+            chapter.is_free_preview = is_free_preview
+            chapter.word_count = len(chapter.content.split())
+            chapter.save()
+
+            messages.success(request, f"{chapter.chapter_number}-bob «{chapter.title}» yangilandi.")
+            return redirect('admin_panel:chapters_list', book_slug=book.slug)
 
     return render(request, 'admin_panel/chapter_form.html', {'book': book, 'chapter': chapter, 'is_edit': True})
 
@@ -229,7 +274,10 @@ def admin_lab_create_view(request):
         section_id = request.POST.get('section')
         difficulty = request.POST.get('difficulty', LabTask.Difficulty.EASY)
         task_format = request.POST.get('task_format', LabTask.Format.CODE_WRITING)
-        xp_reward = int(request.POST.get('xp_reward', 10) or 10)
+        try:
+            xp_reward = int(request.POST.get('xp_reward', 10) or 10)
+        except (ValueError, TypeError):
+            xp_reward = 10
         description = request.POST.get('description', '').strip()
         starter_code = request.POST.get('starter_code', '').strip()
         sample_solution = request.POST.get('sample_solution', '').strip()
@@ -243,6 +291,8 @@ def admin_lab_create_view(request):
 
         if not title or not lang_id or not description:
             messages.error(request, "Mashq nomi, dasturlash tili va sharti to'ldirilishi shart.")
+        elif LabTask.objects.filter(slug=slug).exists():
+            messages.error(request, f"«{slug}» identifikatorli laboratoriya mashqi allaqachon mavjud.")
         else:
             lang = get_object_or_404(LabLanguage, id=lang_id)
             sec = Section.objects.filter(id=section_id).first() if section_id else None
@@ -281,36 +331,48 @@ def admin_lab_edit_view(request, slug):
     test_cases = task.test_cases.all().order_by('order', 'id')
 
     if request.method == 'POST':
-        task.title = request.POST.get('title', '').strip()
-        task.slug = request.POST.get('slug', '').strip() or slugify(task.title)
+        new_title = request.POST.get('title', '').strip()
+        new_slug = request.POST.get('slug', '').strip() or slugify(new_title)
         lang_id = request.POST.get('language')
         section_id = request.POST.get('section')
-        task.language = get_object_or_404(LabLanguage, id=lang_id)
-        task.section = Section.objects.filter(id=section_id).first() if section_id else None
-        task.difficulty = request.POST.get('difficulty', task.difficulty)
-        task.task_format = request.POST.get('task_format', task.task_format)
-        task.xp_reward = int(request.POST.get('xp_reward', task.xp_reward) or task.xp_reward)
-        task.description = request.POST.get('description', '').strip()
-        task.starter_code = request.POST.get('starter_code', '').strip()
-        task.sample_solution = request.POST.get('sample_solution', '').strip()
-        task.status = request.POST.get('status', ContentStatus.PUBLISHED)
-        task.save()
+        try:
+            xp_reward = int(request.POST.get('xp_reward', task.xp_reward) or task.xp_reward)
+        except (ValueError, TypeError):
+            xp_reward = task.xp_reward
 
-        # Yangi test qo'shish (agar kiritilgan bo'lsa)
-        new_stdin = request.POST.get('new_stdin', '')
-        new_stdout = request.POST.get('new_stdout', '').strip()
-        if new_stdout:
-            is_hidden = 'new_is_hidden' in request.POST
-            TaskTestCase.objects.create(
-                task=task,
-                stdin=new_stdin,
-                expected_output=new_stdout,
-                is_hidden=is_hidden,
-                order=task.test_cases.count() + 1
-            )
+        if not new_title:
+            messages.error(request, "Mashq nomi kiritilishi shart.")
+        elif LabTask.objects.filter(slug=new_slug).exclude(id=task.id).exists():
+            messages.error(request, f"«{new_slug}» identifikatorli boshqa mashq allaqachon mavjud.")
+        else:
+            task.title = new_title
+            task.slug = new_slug
+            task.language = get_object_or_404(LabLanguage, id=lang_id)
+            task.section = Section.objects.filter(id=section_id).first() if section_id else None
+            task.difficulty = request.POST.get('difficulty', task.difficulty)
+            task.task_format = request.POST.get('task_format', task.task_format)
+            task.xp_reward = xp_reward
+            task.description = request.POST.get('description', '').strip()
+            task.starter_code = request.POST.get('starter_code', '').strip()
+            task.sample_solution = request.POST.get('sample_solution', '').strip()
+            task.status = request.POST.get('status', ContentStatus.PUBLISHED)
+            task.save()
 
-        messages.success(request, f"«{task.title}» laboratoriya mashqi yangilandi.")
-        return redirect('admin_panel:lab_list')
+            # Yangi test qo'shish (agar kiritilgan bo'lsa)
+            new_stdin = request.POST.get('new_stdin', '')
+            new_stdout = request.POST.get('new_stdout', '').strip()
+            if new_stdout:
+                is_hidden = 'new_is_hidden' in request.POST
+                TaskTestCase.objects.create(
+                    task=task,
+                    stdin=new_stdin,
+                    expected_output=new_stdout,
+                    is_hidden=is_hidden,
+                    order=task.test_cases.count() + 1
+                )
+
+            messages.success(request, f"«{task.title}» laboratoriya mashqi yangilandi.")
+            return redirect('admin_panel:lab_list')
 
     return render(request, 'admin_panel/lab_form.html', {
         'task': task, 'languages': languages, 'sections': sections, 'test_cases': test_cases, 'is_edit': True
@@ -345,11 +407,16 @@ def admin_assignment_create_view(request):
         sample_output = request.POST.get('sample_output', '').strip()
         expected_output = request.POST.get('expected_output', '').strip()
         starter_code = request.POST.get('starter_code', '').strip()
-        xp_reward = int(request.POST.get('xp_reward', 60) or 60)
+        try:
+            xp_reward = int(request.POST.get('xp_reward', 60) or 60)
+        except (ValueError, TypeError):
+            xp_reward = 60
         status = request.POST.get('status', ContentStatus.PUBLISHED)
 
         if not title or not description:
             messages.error(request, "Sarlavha va topshiriq sharti to'ldirilishi shart.")
+        elif Assignment.objects.filter(slug=slug).exists():
+            messages.error(request, f"«{slug}» identifikatorli topshiriq allaqachon mavjud.")
         else:
             course = Course.objects.filter(id=course_id).first() if course_id else None
             section = Section.objects.filter(id=section_id).first() if section_id else None
@@ -404,42 +471,54 @@ def admin_assignment_edit_view(request, slug):
     questions = asg.questions.all().order_by('order', 'id')
 
     if request.method == 'POST':
-        asg.title = request.POST.get('title', '').strip()
-        asg.slug = request.POST.get('slug', '').strip() or slugify(asg.title)
+        new_title = request.POST.get('title', '').strip()
+        new_slug = request.POST.get('slug', '').strip() or slugify(new_title)
         asg.assignment_type = request.POST.get('assignment_type', asg.assignment_type)
         asg.submission_format = request.POST.get('submission_format', asg.submission_format)
         course_id = request.POST.get('course')
         section_id = request.POST.get('section')
         language_id = request.POST.get('language')
-        asg.course = Course.objects.filter(id=course_id).first() if course_id else None
-        asg.section = Section.objects.filter(id=section_id).first() if section_id else None
-        asg.language = LabLanguage.objects.filter(id=language_id).first() if language_id else None
-        asg.description = request.POST.get('description', '').strip()
-        asg.sample_input = request.POST.get('sample_input', '').strip()
-        asg.sample_output = request.POST.get('sample_output', '').strip()
-        asg.expected_output = request.POST.get('expected_output', '').strip()
-        asg.starter_code = request.POST.get('starter_code', '').strip()
-        asg.xp_reward = int(request.POST.get('xp_reward', asg.xp_reward) or asg.xp_reward)
-        asg.status = request.POST.get('status', ContentStatus.PUBLISHED)
-        asg.save()
+        try:
+            xp_reward = int(request.POST.get('xp_reward', asg.xp_reward) or asg.xp_reward)
+        except (ValueError, TypeError):
+            xp_reward = asg.xp_reward
 
-        # Yangi test savoli qo'shish
-        q_text = request.POST.get('new_q_text', '').strip()
-        if asg.submission_format == SubmissionFormat.QUIZ and q_text:
-            AssignmentQuestion.objects.create(
-                assignment=asg,
-                question_text=q_text,
-                choice_a=request.POST.get('new_choice_a', 'A').strip(),
-                choice_b=request.POST.get('new_choice_b', 'B').strip(),
-                choice_c=request.POST.get('new_choice_c', '').strip(),
-                choice_d=request.POST.get('new_choice_d', '').strip(),
-                correct_choice=request.POST.get('new_correct_choice', 'A').strip(),
-                explanation=request.POST.get('new_explanation', '').strip(),
-                order=asg.questions.count() + 1
-            )
+        if not new_title:
+            messages.error(request, "Sarlavha kiritilishi shart.")
+        elif Assignment.objects.filter(slug=new_slug).exclude(id=asg.id).exists():
+            messages.error(request, f"«{new_slug}» identifikatorli boshqa topshiriq mavjud.")
+        else:
+            asg.title = new_title
+            asg.slug = new_slug
+            asg.course = Course.objects.filter(id=course_id).first() if course_id else None
+            asg.section = Section.objects.filter(id=section_id).first() if section_id else None
+            asg.language = LabLanguage.objects.filter(id=language_id).first() if language_id else None
+            asg.description = request.POST.get('description', '').strip()
+            asg.sample_input = request.POST.get('sample_input', '').strip()
+            asg.sample_output = request.POST.get('sample_output', '').strip()
+            asg.expected_output = request.POST.get('expected_output', '').strip()
+            asg.starter_code = request.POST.get('starter_code', '').strip()
+            asg.xp_reward = xp_reward
+            asg.status = request.POST.get('status', ContentStatus.PUBLISHED)
+            asg.save()
 
-        messages.success(request, f"«{asg.title}» muvaffaqiyatli yangilandi.")
-        return redirect('admin_panel:assignments_list')
+            # Yangi test savoli qo'shish
+            q_text = request.POST.get('new_q_text', '').strip()
+            if asg.submission_format == SubmissionFormat.QUIZ and q_text:
+                AssignmentQuestion.objects.create(
+                    assignment=asg,
+                    question_text=q_text,
+                    choice_a=request.POST.get('new_choice_a', 'A').strip(),
+                    choice_b=request.POST.get('new_choice_b', 'B').strip(),
+                    choice_c=request.POST.get('new_choice_c', '').strip(),
+                    choice_d=request.POST.get('new_choice_d', '').strip(),
+                    correct_choice=request.POST.get('new_correct_choice', 'A').strip(),
+                    explanation=request.POST.get('new_explanation', '').strip(),
+                    order=asg.questions.count() + 1
+                )
+
+            messages.success(request, f"«{asg.title}» muvaffaqiyatli yangilandi.")
+            return redirect('admin_panel:assignments_list')
 
     return render(request, 'admin_panel/assignment_form.html', {
         'asg': asg, 'courses': courses, 'sections': sections, 'languages': languages, 'questions': questions, 'is_edit': True
@@ -464,8 +543,12 @@ def admin_submissions_view(request):
     ).order_by('-submitted_at')
 
     if student_id:
-        lab_submissions = lab_submissions.filter(user_id=student_id)
-        quiz_submissions = quiz_submissions.filter(user_id=student_id)
+        if student_id.isdigit():
+            lab_submissions = lab_submissions.filter(user_id=int(student_id))
+            quiz_submissions = quiz_submissions.filter(user_id=int(student_id))
+        else:
+            lab_submissions = lab_submissions.none()
+            quiz_submissions = quiz_submissions.none()
 
     if status_filter == 'passed':
         lab_submissions = lab_submissions.filter(is_passed=True)

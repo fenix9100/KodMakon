@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 server_*.log
 *.backup_initial
+media/
+

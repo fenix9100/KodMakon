@@ -110,7 +110,6 @@ class TestAdminStatsAndIsolation(TestCase):
         self.assertNotContains(resp, "kod1")
         self.assertEqual(resp.context['total_attempts'], 0)
 
-        # Student 2 admin statistikasiga kirishga uringanda kirish rad etilishi kerak (redirect yoki 403)
+        # Student 2 admin statistikasiga kirishga uringanda kirish rad etilishi kerak (403 Forbidden)
         resp_admin = self.client_student2.get('/boshqaruv/statistika/')
-        # @user_passes_test redirects to login URL
-        self.assertEqual(resp_admin.status_code, 302)
+        self.assertEqual(resp_admin.status_code, 403)

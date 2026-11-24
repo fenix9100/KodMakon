@@ -193,6 +193,7 @@ def _security_hook(event, args):
             except Exception as e:
                 if isinstance(e, PermissionError):
                     raise
+                raise PermissionError(f"Xavfsizlik qoidasi: Shubhali fayl yo'li bloklandi: {{e}}")
     elif event.startswith('socket.'):
         raise PermissionError("Xavfsizlik qoidasi: Tashqi tarmoq yoki portlarga ulanish taqiqlangan.")
     elif event in ('subprocess.Popen', 'os.system', 'os.spawn', 'os.posix_spawn'):
@@ -879,7 +880,7 @@ def run_sql_query(query: str, timeout_seconds: int = 4) -> ExecutionResult:
         uncommented = re.sub(r'/\*.*?\*/', '', uncommented, flags=re.DOTALL)
         clean_query = uncommented.strip().rstrip(";")
         tokens = clean_query.split()
-        first_token = tokens[0].upper() if tokens else ""
+        first_token = tokens[0].lstrip('(').upper() if tokens else ""
         if first_token not in ['SELECT', 'WITH']:
             return ExecutionResult(
                 status="runtime_error",

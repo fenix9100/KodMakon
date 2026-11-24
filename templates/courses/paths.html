@@ -32,9 +32,16 @@
               {{ item.step_number }}
             </div>
             <div class="flex-grow-1">
-              <a href="{% url 'courses:chapter_read' item.book.slug item.book.chapters.first.slug %}" class="fw-bold text-light text-decoration-none">
+              {% with first_ch=item.book.chapters.first %}
+              {% if first_ch %}
+              <a href="{% url 'courses:chapter_read' item.book.slug first_ch.slug %}" class="fw-bold text-light text-decoration-none">
                 {{ item.book.title }}
               </a>
+              {% else %}
+              <span class="fw-bold text-light">{{ item.book.title }}</span>
+              <span class="badge bg-secondary text-light ms-1 small">Tez kunda</span>
+              {% endif %}
+              {% endwith %}
               <div class="text-secondary small">{{ item.note|default:item.book.section.name }}</div>
             </div>
             <i class="bi bi-chevron-right text-secondary"></i>

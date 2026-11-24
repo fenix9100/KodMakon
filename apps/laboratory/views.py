@@ -17,7 +17,7 @@ def lab_list_view(request):
     Filtrlar: Til, Qiyinlik, Format, Holat, Qidiruv.
     """
     user = request.user
-    tasks = LabTask.objects.filter(status=ContentStatus.PUBLISHED).select_related('language', 'section', 'chapter')
+    tasks = LabTask.objects.filter(status=ContentStatus.PUBLISHED).select_related('language', 'section', 'chapter__book')
 
     # Languages and their statuses
     languages = LabLanguage.objects.all().order_by('order', 'name')

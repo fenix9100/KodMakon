@@ -49,7 +49,20 @@ def leaderboard_view(request):
     Meni ko'rsatma degan talabalar ro'yxatdan yashiriladi.
     """
     period = request.GET.get('davr', 'weekly')
-    users_qs = User.objects.filter(is_active=True, hide_from_leaderboard=False).order_by('-xp')
+    today = timezone.now().date()
+
+    if period == 'weekly':
+        cutoff = today - timedelta(days=7)
+        users_qs = User.objects.filter(is_active=True, hide_from_leaderboard=False, last_activity_date__gte=cutoff).order_by('-xp')
+        if not users_qs.exists():
+            users_qs = User.objects.filter(is_active=True, hide_from_leaderboard=False).order_by('-xp')
+    elif period == 'monthly':
+        cutoff = today - timedelta(days=30)
+        users_qs = User.objects.filter(is_active=True, hide_from_leaderboard=False, last_activity_date__gte=cutoff).order_by('-xp')
+        if not users_qs.exists():
+            users_qs = User.objects.filter(is_active=True, hide_from_leaderboard=False).order_by('-xp')
+    else:
+        users_qs = User.objects.filter(is_active=True, hide_from_leaderboard=False).order_by('-xp')
 
     # Top students
     top_students = users_qs[:30]
@@ -58,9 +71,7 @@ def leaderboard_view(request):
     current_user = request.user
     user_rank = None
     if not current_user.hide_from_leaderboard:
-        higher_users_count = User.objects.filter(
-            is_active=True, hide_from_leaderboard=False, xp__gt=current_user.xp
-        ).count()
+        higher_users_count = users_qs.filter(xp__gt=current_user.xp).count()
         user_rank = higher_users_count + 1
 
     context = {
@@ -72,11 +83,17 @@ def leaderboard_view(request):
     return render(request, 'results/leaderboard.html', context)
 
 
-def is_admin_check(user):
-    return user.is_authenticated and (user.is_staff or user.role == 'admin')
+def admin_required(view_func):
+    def _wrapped_view(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect(f"/kirish/?kerak=1&keyin={request.path}")
+        if getattr(request.user, 'role', '') != 'admin' and not request.user.is_staff and not request.user.is_superuser:
+            raise PermissionDenied("Sizda boshqaruv statistikasiga kirish huquqi yo'q.")
+        return view_func(request, *args, **kwargs)
+    return _wrapped_view
 
 
-@user_passes_test(is_admin_check)
+@admin_required
 def admin_stats_view(request):
     """
     Admin statistikasi va hisobotlar.
@@ -84,14 +101,33 @@ def admin_stats_view(request):
     Bitta mashqni 3 marta topshirgan talaba uchun:
     3 ta urinish (total_attempts=3) va 1 ta bajarilgan mashq (solved_exercises=1).
     """
+    from datetime import datetime
     students = User.objects.filter(role='student').order_by('full_name', 'phone')
     sections = Section.objects.all().order_by('name')
 
-    # Query params
-    student_id = request.GET.get('talaba', '').strip()
-    section_id = request.GET.get('kurs', '').strip()
-    date_from = request.GET.get('sana_boshi', '').strip()
-    date_to = request.GET.get('sana_oxiri', '').strip()
+    # Query params bilan xavfsiz ishlash (noto'g'ri qiymatlarda 500 bermaydi)
+    student_id_raw = request.GET.get('talaba', '').strip()
+    student_id = int(student_id_raw) if student_id_raw.isdigit() else None
+
+    section_id_raw = request.GET.get('kurs', '').strip()
+    section_id = int(section_id_raw) if section_id_raw.isdigit() else None
+
+    date_from_raw = request.GET.get('sana_boshi', '').strip()
+    date_to_raw = request.GET.get('sana_oxiri', '').strip()
+
+    date_from = None
+    if date_from_raw:
+        try:
+            date_from = datetime.strptime(date_from_raw, '%Y-%m-%d').date()
+        except ValueError:
+            date_from = None
+
+    date_to = None
+    if date_to_raw:
+        try:
+            date_to = datetime.strptime(date_to_raw, '%Y-%m-%d').date()
+        except ValueError:
+            date_to = None
 
     # Base submissions queryset
     submissions_qs = Submission.objects.filter(is_run_only=False).select_related(
@@ -103,32 +139,32 @@ def admin_stats_view(request):
         'user', 'task', 'task__language', 'task__section', 'last_submission'
     )
 
-    if student_id:
+    if student_id is not None:
         submissions_qs = submissions_qs.filter(user_id=student_id)
         progress_qs = progress_qs.filter(user_id=student_id)
 
-    if section_id:
+    if section_id is not None:
         submissions_qs = submissions_qs.filter(task__section_id=section_id)
         progress_qs = progress_qs.filter(task__section_id=section_id)
 
-    if date_from:
+    if date_from is not None:
         submissions_qs = submissions_qs.filter(submitted_at__date__gte=date_from)
         progress_qs = progress_qs.filter(last_attempt_at__date__gte=date_from)
 
-    if date_to:
+    if date_to is not None:
         submissions_qs = submissions_qs.filter(submitted_at__date__lte=date_to)
         progress_qs = progress_qs.filter(last_attempt_at__date__lte=date_to)
 
     # 1. Umumiy hisobot ko'rsatkichlari (Submit va Run hisoblagichlari alohida)
     total_submit_attempts_count = submissions_qs.count()
     total_run_attempts_count = Submission.objects.filter(is_run_only=True)
-    if student_id:
+    if student_id is not None:
         total_run_attempts_count = total_run_attempts_count.filter(user_id=student_id)
-    if section_id:
+    if section_id is not None:
         total_run_attempts_count = total_run_attempts_count.filter(task__section_id=section_id)
-    if date_from:
+    if date_from is not None:
         total_run_attempts_count = total_run_attempts_count.filter(submitted_at__date__gte=date_from)
-    if date_to:
+    if date_to is not None:
         total_run_attempts_count = total_run_attempts_count.filter(submitted_at__date__lte=date_to)
     total_run_count = total_run_attempts_count.count()
 
@@ -142,10 +178,10 @@ def admin_stats_view(request):
     context = {
         'students': students,
         'sections': sections,
-        'selected_student': student_id,
-        'selected_section': section_id,
-        'date_from': date_from,
-        'date_to': date_to,
+        'selected_student': str(student_id) if student_id else '',
+        'selected_section': str(section_id) if section_id else '',
+        'date_from': date_from_raw if date_from else '',
+        'date_to': date_to_raw if date_to else '',
         'total_attempts_count': total_submit_attempts_count,
         'total_run_count': total_run_count,
         'total_solved_count': total_solved_count,

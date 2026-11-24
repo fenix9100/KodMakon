@@ -97,12 +97,17 @@
 
         <div class="d-flex flex-column gap-3">
           {% for bdata in books_data %}
+          {% with first_ch=bdata.book.chapters.first %}
           <div class="p-3 rounded bg-dark border border-secondary">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <div>
-                <a href="{% url 'courses:chapter_read' bdata.book.slug bdata.book.chapters.first.slug %}" class="fw-bold text-light text-decoration-none">
+                {% if first_ch %}
+                <a href="{% url 'courses:chapter_read' bdata.book.slug first_ch.slug %}" class="fw-bold text-light text-decoration-none">
                   {{ bdata.book.title }}
                 </a>
+                {% else %}
+                <span class="fw-bold text-light">{{ bdata.book.title }}</span>
+                {% endif %}
                 <span class="badge-custom badge-dark ms-1 small">{{ bdata.book.section.name }}</span>
               </div>
               <span class="text-warning small fw-bold">{{ bdata.percent }}%</span>
@@ -112,11 +117,16 @@
             </div>
             <div class="d-flex justify-content-between text-secondary small">
               <span>{{ bdata.read_chapters }} / {{ bdata.total_chapters }} bob o'qildi</span>
-              <a href="{% url 'courses:chapter_read' bdata.book.slug bdata.book.chapters.first.slug %}" class="text-warning text-decoration-none">
+              {% if first_ch %}
+              <a href="{% url 'courses:chapter_read' bdata.book.slug first_ch.slug %}" class="text-warning text-decoration-none">
                 O'qish <i class="bi bi-arrow-right"></i>
               </a>
+              {% else %}
+              <span class="text-muted">Tez kunda</span>
+              {% endif %}
             </div>
           </div>
+          {% endwith %}
           {% empty %}
           <p class="text-secondary small">Hozircha o'qilayotgan kitoblar mavjud emas.</p>
           {% endfor %}

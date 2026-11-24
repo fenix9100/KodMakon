@@ -57,16 +57,19 @@ def chapter_read_view(request, book_slug, chapter_slug):
             defaults={'is_completed': True, 'reading_seconds': 120}
         )
         if not created:
-            progress.is_completed = True
-            progress.reading_seconds += 60
-            progress.save(update_fields=['is_completed', 'reading_seconds', 'last_read_at'])
-
-        # Kunlik faollikni yangilash
-        today = timezone.now().date()
-        daily, _ = DailyActivity.objects.get_or_create(user=user, date=today)
-        daily.chapters_read += 1
-        daily.minutes_spent += 3
-        daily.save(update_fields=['chapters_read', 'minutes_spent'])
+            now = timezone.now()
+            time_diff = (now - progress.last_read_at).total_seconds() if progress.last_read_at else 0
+            if time_diff >= 60:
+                progress.is_completed = True
+                progress.reading_seconds += 60
+                progress.save(update_fields=['is_completed', 'reading_seconds', 'last_read_at'])
+        else:
+            # Faqat yangi bob ochilganda kunlik o'qilgan boblar sonini 1 ga oshirish
+            today = timezone.now().date()
+            daily, _ = DailyActivity.objects.get_or_create(user=user, date=today)
+            daily.chapters_read += 1
+            daily.minutes_spent += 3
+            daily.save(update_fields=['chapters_read', 'minutes_spent'])
 
         # Nishonlarni tekshirish (1-bob, 10-bob, butun kitob)
         total_read = UserChapterProgress.objects.filter(user=user, is_completed=True).count()
@@ -387,6 +390,9 @@ def assignment_submit_api(request, slug):
         score = int((correct_count / total_q) * 100)
         is_passed = score >= 60
 
+        # Birinchi marta o'tayotganini tekshirish (XP takroran farm qilinmasligi uchun)
+        already_passed = AssignmentSubmission.objects.filter(assignment=assignment, user=user, is_passed=True).exists()
+
         sub = AssignmentSubmission.objects.create(
             assignment=assignment,
             user=user,
@@ -397,7 +403,7 @@ def assignment_submit_api(request, slug):
             feedback=f"{total_q} ta savoldan {correct_count} tasiga to'g'ri javob berildi ({score}%)."
         )
 
-        if is_passed:
+        if is_passed and not already_passed:
             user.xp += assignment.xp_reward
             user.save(update_fields=['xp'])
 
@@ -473,6 +479,8 @@ def assignment_submit_api(request, slug):
         is_passed = (exec_res.status == 'accepted') and (normalize_text(exec_res.stdout) == normalize_text(expected))
         score = 100 if is_passed else 0
 
+        already_passed = AssignmentSubmission.objects.filter(assignment=assignment, user=user, is_passed=True).exists()
+
         AssignmentSubmission.objects.create(
             assignment=assignment,
             user=user,
@@ -483,7 +491,7 @@ def assignment_submit_api(request, slug):
             feedback="Barcha shartlar bajarildi!" if is_passed else "Natija kutilgan javobga mos kelmadi."
         )
 
-        if is_passed:
+        if is_passed and not already_passed:
             user.xp += assignment.xp_reward
             user.save(update_fields=['xp'])
 

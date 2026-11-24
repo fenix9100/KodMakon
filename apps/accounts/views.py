@@ -1,13 +1,27 @@
+import os
+from pathlib import Path
+from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
 from django.http import JsonResponse
-from datetime import timedelta
+from django.utils.http import url_has_allowed_host_and_scheme
 from .models import User, UserDevice, Badge, UserBadge, DailyActivity
 from apps.courses.models import Book, Chapter, UserChapterProgress
 from apps.results.models import UserTaskProgress, Submission
+
+ALLOWED_AVATAR_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024  # 2 MB
+
+def sanitize_redirect_url(url: str, request) -> str:
+    if not url:
+        return 'accounts:cabinet'
+    # Check if relative or host matches request
+    if url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return url
+    return 'accounts:cabinet'
 
 def normalize_phone(phone_raw: str) -> str:
     cleaned = phone_raw.strip().replace(" ", "").replace("-", "")
@@ -20,13 +34,14 @@ def normalize_phone(phone_raw: str) -> str:
 
 def login_view(request):
     if request.user.is_authenticated:
-        next_url = request.GET.get('keyin') or request.GET.get('next') or 'accounts:cabinet'
-        return redirect(next_url)
+        raw_next = request.GET.get('keyin') or request.GET.get('next') or ''
+        return redirect(sanitize_redirect_url(raw_next, request))
 
     if request.method == 'POST':
         phone_raw = request.POST.get('phone', '')
         password = request.POST.get('password', '')
-        next_url = request.POST.get('next') or request.GET.get('keyin') or request.GET.get('next') or 'accounts:cabinet'
+        raw_next = request.POST.get('next') or request.GET.get('keyin') or request.GET.get('next') or ''
+        next_url = sanitize_redirect_url(raw_next, request)
 
         phone = normalize_phone(phone_raw)
         user = authenticate(request, username=phone, password=password)
@@ -189,16 +204,31 @@ def profile_view(request):
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'update_info':
-            user.full_name = request.POST.get('full_name', user.full_name).strip()
-            user.telegram = request.POST.get('telegram', user.telegram).strip()
+            user.full_name = request.POST.get('full_name', user.full_name).strip()[:150]
+            user.telegram = request.POST.get('telegram', user.telegram).strip()[:100]
             if 'avatar' in request.FILES:
-                user.avatar = request.FILES['avatar']
+                avatar_file = request.FILES['avatar']
+                ext = Path(avatar_file.name).suffix.lower()
+                if ext not in ALLOWED_AVATAR_EXTENSIONS:
+                    messages.error(request, "Faqat ruxsat berilgan rasm formatlari yuklanishi mumkin (jpg, jpeg, png, webp).")
+                    return redirect('accounts:profile')
+                elif avatar_file.size > MAX_AVATAR_SIZE_BYTES:
+                    messages.error(request, "Rasm hajmi 2 MB dan oshmasligi kerak.")
+                    return redirect('accounts:profile')
+                else:
+                    user.avatar = avatar_file
             user.save()
             messages.success(request, "Profil ma'lumotlari yangilandi.")
         elif action == 'change_password':
             old_pass = request.POST.get('old_password', '')
             new_pass = request.POST.get('new_password', '')
-            if user.check_password(old_pass):
+            confirm_pass = request.POST.get('confirm_password', '')
+
+            if confirm_pass and new_pass != confirm_pass:
+                messages.error(request, "Yangi parol va uning tasdig'i bir-biriga mos kelmadi.")
+            elif len(new_pass) > 128:
+                messages.error(request, "Parol juda uzun (maksimal 128 ta belgi).")
+            elif user.check_password(old_pass):
                 if len(new_pass) >= 6:
                     user.set_password(new_pass)
                     user.save()

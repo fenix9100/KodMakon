@@ -95,13 +95,17 @@
           <input type="hidden" name="action" value="change_password">
 
           <div class="row g-3 mb-3">
-            <div class="col-md-6">
+            <div class="col-md-4">
               <label class="form-label text-muted small fw-bold">Joriy parol</label>
               <input type="password" name="old_password" class="form-control form-control-custom" required>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
               <label class="form-label text-muted small fw-bold">Yangi parol (kamida 6 ta belgi)</label>
               <input type="password" name="new_password" class="form-control form-control-custom" required minlength="6">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold">Yangi parolni tasdiqlang</label>
+              <input type="password" name="confirm_password" class="form-control form-control-custom" required minlength="6">
             </div>
           </div>
 
