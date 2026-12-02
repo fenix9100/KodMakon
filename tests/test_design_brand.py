@@ -1,4 +1,4 @@
-"""Brend nomi, mobil pastki navigatsiya va demo parollar ko'rinishi."""
+"""Brend nomi, mobil pastki navigatsiya, login sahifasi tozaligi va admin kirishi."""
 from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 
@@ -27,11 +27,23 @@ class BrandAndLayoutTests(TestCase):
         self.assertContains(resp, reverse('sandbox:terminal'))
 
     @override_settings(DEBUG=False)
-    def test_demo_passwords_hidden_in_production(self):
+    def test_demo_accounts_never_shown_in_production(self):
         resp = self.client.get(reverse('accounts:login'))
         self.assertNotContains(resp, 'Admin123!')
+        self.assertNotContains(resp, 'Talaba123!')
+        self.assertNotContains(resp, 'demo hisoblar')
 
     @override_settings(DEBUG=True)
-    def test_demo_passwords_shown_in_local_debug(self):
+    def test_demo_accounts_never_shown_in_debug_either(self):
         resp = self.client.get(reverse('accounts:login'))
-        self.assertContains(resp, 'Admin123!')
+        self.assertNotContains(resp, 'Admin123!')
+        self.assertNotContains(resp, 'Talaba123!')
+        self.assertNotContains(resp, 'demo hisoblar')
+
+    def test_admin_zero_phone_login_works_and_redirects_to_dashboard(self):
+        User.objects.create_superuser(phone='+998000000000', password='Admin123!', full_name='Administrator')
+        resp = self.client.post(reverse('accounts:login'), {
+            'phone': '+998 00 000 00 00',
+            'password': 'Admin123!',
+        })
+        self.assertRedirects(resp, reverse('admin_panel:dashboard'))

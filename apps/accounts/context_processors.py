@@ -14,8 +14,6 @@ def user_learning_context(request):
         'site_name': getattr(settings, 'SITE_NAME', 'KodMakon'),
         'site_tagline': getattr(settings, 'SITE_TAGLINE', ''),
         'asset_version': getattr(settings, 'ASSET_VERSION', '1'),
-        # Demo parollar faqat lokal ishlab chiqishda ko'rsatiladi (production'da hech qachon)
-        'show_demo_accounts': bool(getattr(settings, 'DEBUG', False)),
         'last_reading_progress': None,
         'active_students_count': 0,
         'is_teacher_preview': is_preview,

@@ -105,13 +105,11 @@ Baza turi:       SQLite (Lokal fayl) / PostgreSQL (Relyatsion server)
 .\.venv\Scripts\python.exe manage.py migrate
 ```
 
-### 7. Boshlang'ich Nishonlar, Admin va Demo Talabani Yaratish
+### 7. Nishonlarni Yuklash va Administrator Hisobini Yaratish
 ```powershell
 .\.venv\Scripts\python.exe manage.py seed_badges
+.\.venv\Scripts\python.exe manage.py createsuperuser
 ```
-Bu buyruq quyidagi sinov hisoblarini tayyorlaydi:
-- **Admin:** Telefon: `+998990001122` | Parol: `Admin123!`
-- **Talaba:** Telefon: `+998991112233` | Parol: `Talaba123!`
 
 ### 8. Ma'lumotlarni Import Qilish (Management Command)
 Buyruq avtomatik ravishda demo ma'lumotlar bilan haqiqiy ishlab chiqarish nusxasini ajratadi:

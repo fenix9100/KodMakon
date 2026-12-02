@@ -115,9 +115,26 @@ def enforce_device_limit(user, current_session_key: str, device_name: str, ip: s
         UserDevice.objects.filter(id__in=stale_ids).delete()
 
 
+def clean_login_phone(phone_raw: str) -> str:
+    """Kirish formasi uchun raqamni me'yorlaydi (+998000000000 admin loginini ham qo'llab-quvvatlaydi)."""
+    if not phone_raw:
+        return ''
+    norm = normalize_phone(phone_raw)
+    if norm:
+        return norm
+    cleaned = phone_raw.strip().replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
+    if re.match(r'^998\d{9}$', cleaned):
+        return '+' + cleaned
+    if re.match(r'^\d{9}$', cleaned):
+        return '+998' + cleaned
+    return cleaned
+
+
 def login_view(request):
     if request.user.is_authenticated:
         raw_next = request.GET.get('next') or request.GET.get('keyin') or ''
+        if not raw_next and getattr(request.user, 'is_admin_user', False):
+            return redirect('admin_panel:dashboard')
         return redirect(sanitize_redirect_url(raw_next, request))
 
     if request.method == 'POST':
@@ -126,9 +143,7 @@ def login_view(request):
         raw_next = request.POST.get('next') or request.GET.get('next') or request.GET.get('keyin') or ''
         next_url = sanitize_redirect_url(raw_next, request)
 
-        phone = normalize_phone(phone_raw)
-        # Agar mavjud foydalanuvchi eski formatda bo'lsa ham kira olishi uchun fallback
-        auth_phone = phone or phone_raw.strip().replace(" ", "").replace("-", "")
+        auth_phone = clean_login_phone(phone_raw)
 
         # Brute-force himoyasi: IP va telefon raqami bo'yicha alohida limit
         limit = getattr(settings, 'LOGIN_RATE_LIMIT', 8)
@@ -152,6 +167,8 @@ def login_view(request):
             enforce_device_limit(user, request.session.session_key, describe_device(user_agent),
                                  request.META.get('REMOTE_ADDR'), user_agent)
             touch_daily_activity(user)
+            if not raw_next and getattr(user, 'is_admin_user', False):
+                return redirect('admin_panel:dashboard')
             return redirect(next_url)
         else:
             messages.error(request, "Telefon raqami yoki parol noto'g'ri kiritildi.")
