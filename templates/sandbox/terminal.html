@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Terminal — {{ site_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/codemirror/material-darker.min.css' %}">
+<link rel="stylesheet" href="{% static 'css/terminal.css' %}?v={{ asset_version }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 py-3" id="termRoot"
+     data-run-url="{% url 'sandbox:terminal_run' %}" data-user="{{ user.pk }}"
+     data-initial="{{ initial_lang }}" data-max-code="{{ max_code_chars }}">
+  {% csrf_token %}
+  {{ languages|json_script:"termLanguages" }}
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h1 class="h4 fw-bold text-light mb-0"><i class="bi bi-terminal text-orange me-2"></i>Terminal</h1>
+      <div class="text-muted small">Istalgan tilda kod yozing va darhol ishga tushiring. Baholanmaydi, XP berilmaydi — erkin mashq uchun.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <select id="termLang" class="form-select form-select-sm bg-dark text-light border-secondary" style="min-width: 190px;" aria-label="Dasturlash tili">
+        {% for l in languages %}
+        <option value="{{ l.code }}" {% if not l.available %}data-off="1"{% endif %}>{{ l.name }}{% if not l.available %} — serverda yo'q{% endif %}</option>
+        {% endfor %}
+      </select>
+      <button type="button" id="termSample" class="btn btn-sm btn-outline-secondary" title="Namunaviy kodni yuklash"><i class="bi bi-file-earmark-code"></i> Namuna</button>
+      <button type="button" id="termDownload" class="btn btn-sm btn-outline-secondary" title="Kodni faylga saqlash"><i class="bi bi-download"></i></button>
+      <button type="button" id="termRun" class="btn btn-sm btn-orange px-3"><i class="bi bi-play-fill"></i> Ishga tushirish <span class="d-none d-md-inline opacity-75 small">(Ctrl+Enter)</span></button>
+    </div>
+  </div>
+
+  <div id="termOffNote" class="alert alert-warning py-2 small d-none"><i class="bi bi-gear-wide-connected me-1"></i><span></span></div>
+
+  <div class="term-grid">
+    <section class="term-editor-pane app-card p-0" data-theme="dark">
+      <div class="term-pane-head"><i class="bi bi-file-earmark-code me-1"></i><span id="termFileName">main.py</span>
+        <span class="ms-auto text-muted small" id="termCharCount"></span></div>
+      <textarea id="termCode" spellcheck="false" aria-label="Kod"></textarea>
+    </section>
+
+    <section class="term-side">
+      <div class="app-card p-0 term-stdin-box">
+        <div class="term-pane-head"><i class="bi bi-keyboard me-1"></i>Kirish (stdin)
+          <span class="ms-auto text-muted small">input() / cin / Scanner shu yerdan o'qiydi</span></div>
+        <textarea id="termStdin" class="term-stdin" spellcheck="false" maxlength="{{ max_stdin_chars }}"
+                  placeholder="Har bir qiymatni yangi qatorga yozing&#10;Masalan:&#10;Ali&#10;3 5 7"></textarea>
+      </div>
+
+      <div class="term-window" data-theme="dark">
+        <div class="term-window-bar">
+          <span class="dot bg-danger"></span><span class="dot bg-warning"></span><span class="dot bg-success"></span>
+          <span class="ms-2 small text-muted text-truncate" style="min-width:0">{{ site_name|lower }}:~$</span>
+          <button type="button" id="termClear" class="btn btn-link btn-sm text-muted ms-auto p-0 text-decoration-none text-nowrap" title="Tozalash"><i class="bi bi-eraser"></i> Tozalash</button>
+        </div>
+        <div id="termOut" class="term-output" role="log" aria-live="polite"><span class="t-dim">Kod yozing va «Ishga tushirish» tugmasini bosing. Vaqt chegarasi: {{ timeout_seconds }} soniya.</span>
+</div>
+      </div>
+    </section>
+  </div>
+
+  <p class="text-muted small mt-3 mb-0"><i class="bi bi-shield-lock me-1"></i>Kod izolyatsiyalangan muhitda bajariladi: tarmoq, fayl tizimi va tizim buyruqlari yopiq. Kirish ma'lumotlari dastur boshlanishidan oldin beriladi (interaktiv emas).</p>
+  <button type="button" id="termFab" class="fab-run mobile-only" aria-label="Ishga tushirish"><i class="bi bi-play-fill"></i></button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/codemirror/codemirror.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/python.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/sql.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/clike.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/go.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/javascript.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/matchbrackets.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/closebrackets.min.js' %}"></script>
+<script src="{% static 'js/terminal.js' %}?v={{ asset_version }}"></script>
+{% endblock %}

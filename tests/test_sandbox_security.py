@@ -34,7 +34,8 @@ class SandboxSecurityIsolationTests(TestCase):
         res = run_java_code(java_code)
         # On machines without JDK, it returns runtime_unavailable with clear Uzbek explanation
         if res.status == 'runtime_unavailable':
-            self.assertIn("Java ijro muhiti (JDK / javac) serverda o'rnatilmagan yoki topilmadi", res.error_message)
+            # Java standart holatda o'chirilgan (konteyner talab qilinadi) yoki JDK o'rnatilmagan
+            self.assertIn("Java", res.error_message)
         else:
             self.assertIn(res.status, ['accepted', 'compilation_error'])
 

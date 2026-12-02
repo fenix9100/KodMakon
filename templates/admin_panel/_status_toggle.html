@@ -1,0 +1,27 @@
+{# Holat belgisi + bir bosishda nashr qilish / qoralamaga qaytarish. Parametrlar: kind, obj #}
+<div class="d-flex flex-column align-items-start gap-1">
+  {% if obj.status == 'published' %}
+    <span class="badge-custom badge-green"><i class="bi bi-check-circle me-1"></i> Nashr qilingan</span>
+    <form method="post" action="{% url 'admin_panel:toggle_status' kind obj.pk %}" class="d-inline"
+          onsubmit="return confirm('«{{ obj.title|escapejs }}» qoralamaga qaytarilsinmi? Talabalar uni ko\'rmay qoladi.');">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="draft">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn btn-link btn-sm p-0 text-secondary small text-decoration-none" title="Talabalardan yashirish">
+        <i class="bi bi-eye-slash me-1"></i>Qoralamaga
+      </button>
+    </form>
+  {% else %}
+    <span class="badge-custom {% if obj.status == 'archived' %}badge-dark{% else %}badge-orange{% endif %}">
+      <i class="bi bi-pencil me-1"></i> {{ obj.get_status_display }}
+    </span>
+    <form method="post" action="{% url 'admin_panel:toggle_status' kind obj.pk %}" class="d-inline">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="published">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn btn-success btn-sm py-0 px-2" title="Talabalarga ko'rsatish">
+        <i class="bi bi-send-check me-1"></i>Nashr qilish
+      </button>
+    </form>
+  {% endif %}
+</div>

@@ -112,7 +112,8 @@ class TestFlowBAndSandbox(TestCase):
         # Res status must be either 'accepted' (if g++ is present) or 'runtime_unavailable' (if not installed)
         self.assertIn(res.status, ['accepted', 'runtime_unavailable'])
         if res.status == 'runtime_unavailable':
-            self.assertIn("C++ ijro muhiti", res.error_message)
+            # C++ standart holatda o'chirilgan (SANDBOX_ALLOW_NATIVE=False) yoki kompilyator yo'q
+            self.assertTrue("C++" in res.error_message)
 
     # 4. END-TO-END FLOW B: Student Submits & Checks Results History and Admin Stats
     def test_flow_b_student_submits_and_verifies_history_and_admin_stats(self):

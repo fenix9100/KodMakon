@@ -1,55 +1,58 @@
 {% extends 'base.html' %}
-{% block title %}Talaba Kabineti — PySphere Universiteti{% endblock %}
+{% block title %}Talaba Kabineti — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
   <!-- Kabinet Bosh Sahifasi: Salomlashuv & Asosiy Metrikalar -->
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <div>
-      <h2 class="fw-bold mb-1 brand-font">{{ user.full_name|default:"Talaba" }}</h2>
-      <p class="text-secondary small mb-0"><i class="bi bi-telephone me-1 text-warning"></i> {{ user.phone }} &nbsp;•&nbsp; Ro'yxatdan o'tgan: {{ user.date_joined|date:"d.m.Y" }}</p>
+  <header class="page-header">
+    <div class="min-w-0">
+      <h1 class="fw-bold mb-1">{{ user.full_name|default:"Talaba" }}</h1>
+      <p class="small mb-0"><i class="bi bi-telephone me-1"></i>{{ user.phone }} · Ro'yxatdan o'tgan: {{ user.date_joined|date:"d.m.Y" }}</p>
     </div>
-    <div class="d-flex align-items-center gap-2">
-      <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-secondary-custom">
-        <i class="bi bi-pencil-square me-1"></i> Profilni tahrirlash
-      </a>
-      <a href="{% url 'laboratory:list' %}" class="btn btn-sm btn-orange">
-        <i class="bi bi-code-slash me-1"></i> Laboratoriyaga o'tish
-      </a>
+    <div class="page-actions">
+      <a href="{% url 'results:my_results' %}" class="btn btn-sm btn-secondary-custom"><i class="bi bi-bar-chart-line"></i> Natijalarim</a>
+      <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-secondary-custom"><i class="bi bi-gear"></i> Sozlamalar</a>
+      <a href="{% url 'laboratory:list' %}" class="btn btn-sm btn-orange"><i class="bi bi-cpu"></i> Laboratoriya</a>
     </div>
-  </div>
+  </header>
 
-  <!-- 1. "Davom ettirish" Kartasi (Oxirgi o'qilgan bob) -->
-  {% if last_progress %}
-  <div class="card-pysphere mb-4 border-orange" style="border-left: 4px solid var(--accent-orange);">
+  <!-- 1. "Davom ettirish" Kartasi (Oxirgi o'qilgan bob yoki material) -->
+  {% if last_resume %}
+  <div class="app-card mb-4 border-orange" style="border-left: 4px solid var(--accent-orange);">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
       <div>
         <div class="badge-custom badge-orange mb-2">
-          <i class="bi bi-bookmark-fill"></i> Oxirgi ochilgan material
+          <i class="bi bi-bookmark-fill"></i> Oxirgi ochilgan material ({{ last_resume.subtitle }})
         </div>
-        <h4 class="fw-bold mb-1">{{ last_progress.chapter.book.title }}</h4>
+        <h4 class="fw-bold mb-1">{{ last_resume.book.title }}</h4>
         <p class="text-secondary small mb-2">
-          {{ last_progress.chapter.chapter_number }}-bob: {{ last_progress.chapter.title }} &nbsp;•&nbsp; 
-          O'qilgan vaqt: {{ last_progress.last_read_at|date:"d.m.Y H:i" }}
+          {{ last_resume.title }} &nbsp;•&nbsp;
+          O'qildi: <strong class="text-warning">{{ last_resume.percent }}%</strong> &nbsp;•&nbsp;
+          {{ last_resume.last_read_at|date:"d.m.Y H:i" }}
         </p>
       </div>
       <div>
-        <a href="{% url 'courses:chapter_read' last_progress.chapter.book.slug last_progress.chapter.slug %}" class="btn btn-orange">
+        <a href="{{ last_resume.url }}" class="btn btn-orange">
           <i class="bi bi-play-fill me-1"></i> O'qishni davom ettirish
         </a>
       </div>
     </div>
   </div>
   {% else %}
-  <div class="card-pysphere mb-4">
+  <div class="app-card mb-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
       <div>
         <h5 class="fw-bold mb-1"><i class="bi bi-compass me-2 text-warning"></i>Ta'limni hoziroq boshlang!</h5>
-        <p class="text-secondary small mb-0">Kitoblar katalogidan kerakli dasturlash tilini tanlang va birinchi bobni o'qishga kirishing.</p>
+        <p class="text-secondary small mb-0">O'quv yo'llari yoki kitoblar katalogidan o'zingizga mos dasturlash tilini tanlang.</p>
       </div>
-      <a href="{% url 'courses:catalog' %}" class="btn btn-orange">
-        <i class="bi bi-book me-1"></i> Kitoblar katalogi
-      </a>
+      <div class="d-flex gap-2">
+        <a href="{% url 'courses:paths' %}" class="btn btn-outline-warning">
+          <i class="bi bi-compass me-1"></i> O'quv yo'llari
+        </a>
+        <a href="{% url 'courses:catalog' %}" class="btn btn-orange">
+          <i class="bi bi-book me-1"></i> Kitoblar katalogi
+        </a>
+      </div>
     </div>
   </div>
   {% endif %}
@@ -57,28 +60,28 @@
   <!-- 2. Asosiy Vidjetlar: Metrikalar -->
   <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-      <div class="card-pysphere text-center p-3">
+      <div class="app-card text-center p-3">
         <div class="fs-4 text-warning mb-1"><i class="bi bi-fire"></i></div>
         <div class="fs-3 fw-bold">{{ user.streak_days }} kun</div>
         <div class="text-secondary small">Ketma-ket faollik</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
-      <div class="card-pysphere text-center p-3">
+      <div class="app-card text-center p-3">
         <div class="fs-4 text-info mb-1"><i class="bi bi-check2-circle"></i></div>
-        <div class="fs-3 fw-bold">{{ solved_labs_count }} ta</div>
-        <div class="text-secondary small">Yechilgan masalalar</div>
+        <div class="fs-3 fw-bold">{{ solved_labs_count }} / {{ passed_assignments_count }}</div>
+        <div class="text-secondary small">Lab / Vazifa bajarildi</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
-      <div class="card-pysphere text-center p-3">
+      <div class="app-card text-center p-3">
         <div class="fs-4 text-success mb-1"><i class="bi bi-stars"></i></div>
         <div class="fs-3 fw-bold">{{ user.xp }} XP</div>
         <div class="text-secondary small">To'plangan ballar</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
-      <div class="card-pysphere text-center p-3">
+      <div class="app-card text-center p-3">
         <div class="fs-4 text-danger mb-1"><i class="bi bi-clock-history"></i></div>
         <div class="fs-3 fw-bold">{{ user.total_study_minutes }} daq</div>
         <div class="text-secondary small">Jami o'qish vaqti</div>
@@ -86,23 +89,55 @@
     </div>
   </div>
 
+  <!-- 2.5. O'quv yo'llarim -->
+  {% if paths_summary %}
+  <div class="app-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <h5 class="fw-bold mb-0 brand-font"><i class="bi bi-compass me-2 text-warning"></i>O'quv yo'llarim</h5>
+      <a href="{% url 'courses:paths' %}" class="text-warning small text-decoration-none">
+        Barcha yo'llarni ko'rish <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+    <div class="row g-3">
+      {% for ps in paths_summary %}
+      <div class="col-md-6">
+        <div class="card-inner-box h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+              <a href="{% url 'courses:path_detail' ps.path.slug %}" class="fw-bold text-light text-decoration-none">{{ ps.path.title }}</a>
+              <span class="fw-bold small {% if ps.percent == 100 %}text-success{% else %}text-brand{% endif %}">{{ ps.percent }}%</span>
+            </div>
+            <div class="progress-custom mb-2">
+              <div class="progress-bar-custom h-100" style="width: {{ ps.percent }}%;"></div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center text-secondary small mt-1">
+            <span>{{ ps.completed_steps }} / {{ ps.total_steps }} bosqich</span>
+            <a href="{% url 'courses:path_detail' ps.path.slug %}" class="btn btn-sm btn-secondary-custom py-1 px-2">Ochish <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
   <div class="row g-4 mb-4">
     <!-- 3. Kitoblarim va O'qish progressi -->
     <div class="col-lg-7">
-      <div class="card-pysphere h-100">
+      <div class="app-card h-100">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="fw-bold mb-0 brand-font"><i class="bi bi-book-half me-2 text-warning"></i>Kitoblarim</h5>
-          <span class="text-secondary small">{{ books_data|length }} ta kurs</span>
+          <span class="text-secondary small">{{ books_data|length }} ta kitob</span>
         </div>
 
         <div class="d-flex flex-column gap-3">
           {% for bdata in books_data %}
-          {% with first_ch=bdata.book.chapters.first %}
           <div class="p-3 rounded bg-dark border border-secondary">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
               <div>
-                {% if first_ch %}
-                <a href="{% url 'courses:chapter_read' bdata.book.slug first_ch.slug %}" class="fw-bold text-light text-decoration-none">
+                {% if bdata.open_url %}
+                <a href="{{ bdata.open_url }}" class="fw-bold text-light text-decoration-none">
                   {{ bdata.book.title }}
                 </a>
                 {% else %}
@@ -116,9 +151,9 @@
               <div class="progress-bar-custom" style="width: {{ bdata.percent }}%;"></div>
             </div>
             <div class="d-flex justify-content-between text-secondary small">
-              <span>{{ bdata.read_chapters }} / {{ bdata.total_chapters }} bob o'qildi</span>
-              {% if first_ch %}
-              <a href="{% url 'courses:chapter_read' bdata.book.slug first_ch.slug %}" class="text-warning text-decoration-none">
+              <span>{{ bdata.read_items }} / {{ bdata.total_items }} bob va material o'qildi</span>
+              {% if bdata.open_url %}
+              <a href="{{ bdata.open_url }}" class="text-warning text-decoration-none">
                 O'qish <i class="bi bi-arrow-right"></i>
               </a>
               {% else %}
@@ -126,7 +161,6 @@
               {% endif %}
             </div>
           </div>
-          {% endwith %}
           {% empty %}
           <p class="text-secondary small">Hozircha o'qilayotgan kitoblar mavjud emas.</p>
           {% endfor %}
@@ -136,7 +170,7 @@
 
     <!-- 4. Yillik Faollik Kalendari (Heatmap) -->
     <div class="col-lg-5">
-      <div class="card-pysphere h-100">
+      <div class="app-card h-100">
         <h5 class="fw-bold mb-2 brand-font"><i class="bi bi-calendar3 me-2 text-success"></i>Faollik xaritasi</h5>
         <p class="text-secondary small mb-3">Har bir katakcha bir kunlik faollikni ifodalaydi.</p>
 
@@ -165,7 +199,7 @@
   </div>
 
   <!-- 5. Nishonlar va Yutuqlar (Badges 13/13) -->
-  <div class="card-pysphere mb-4">
+  <div class="app-card mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
       <div>
         <h5 class="fw-bold mb-1 brand-font"><i class="bi bi-award me-2 text-warning"></i>Nishonlar va Yutuqlar</h5>
@@ -187,7 +221,7 @@
           <p class="text-secondary small mb-2" style="font-size: 0.75rem; min-height: 32px;">{{ item.badge.description }}</p>
           <div class="progress-custom mb-1">
             <div class="progress-bar-custom bg-{% if item.is_unlocked %}warning{% else %}secondary{% endif %}" 
-                 style="width: {% widthratio item.progress item.target 100 %}%;"></div>
+                 style="width: {{ item.percent }}%;"></div>
           </div>
           <span class="text-secondary" style="font-size: 0.75rem;">{{ item.progress }}/{{ item.target }}</span>
         </div>
@@ -197,7 +231,7 @@
   </div>
 
   <!-- 6. Oxirgi harakatlar tarixi -->
-  <div class="card-pysphere">
+  <div class="app-card">
     <h5 class="fw-bold mb-3 brand-font"><i class="bi bi-clock-history me-2 text-info"></i>So'nggi o'qilgan boblar tarixi</h5>
     <div class="table-responsive-custom">
       <table class="table-custom">

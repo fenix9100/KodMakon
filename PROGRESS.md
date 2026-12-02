@@ -201,3 +201,66 @@ Ushbu jurnal loyiha holatini, bajarilgan ishlarni, tekshiruv natijalarini va eri
      - Yangi `tests/test_flow_c_admin_and_tasks.py` yozildi va barcha 4 ta yangi test muvaffaqiyatli o'tdi.
      - Umumiy test to'plami: **Ran 30 tests in 48.8s — OK** (Barcha 30 ta test xatosiz o'tdi).
      - Brauzer subagenti orqali E2E ssenariylar (Talaba kirishi, 403 Forbidden tekshiruvi, laboratoriya bo'sh muharrir, custom stdin bilan Run, Submit, savol-javob topshirish, Admin paneli, mobil/desktop ko'rinish) to'liq tasdiqlandi.
+
+---
+
+## 14-Bosqich: Chuqur audit va tuzatishlar (2026-12-02)
+- **Holati:** BAJARILDI ✅ (`Ran 87 tests — OK`)
+- **Xavfsizlik:**
+  - Python sandbox: talaba kodi serverdagi istalgan faylni o'chira olardi (`os.remove`), papkalarni ko'ra olardi, `ctypes` orqali himoyani chetlab o'tardi, `.venv` fayllarini qayta yozishi mumkin edi. Audit hook qayta yozildi (yozish/o'chirish faqat ish papkasida, `ctypes/_winapi/socket/subprocess` bloklangan), jarayon SUSPENDED holatda yaratilib, Job Object'ga biriktirilgandan keyin ishga tushadi, Linux'da `setrlimit`.
+  - Node.js: rasmiy `--permission` rejimi + `module.registerHooks` (dinamik `import('net')` orqali tarmoqqa chiqish yopildi).
+  - Go: importlar oq ro'yxati, CGO o'chirilgan. C++/Java: konteynersiz xavfsiz emas — `SANDBOX_ALLOW_NATIVE=True` bo'lmaguncha o'chirilgan.
+  - SQL: cheksiz rekursiv so'rov serverni osib qo'yardi — vaqt va qatorlar chegarasi qo'shildi.
+  - Login/ro'yxatdan o'tish brute-force cheklovi, kod ijrosi so'rov cheklovi, ochiq redirect (`//evil.com`), qoralama HTML materialning ochiq ko'rinishi, parol almashtirishdagi sessiya xatosi, cookie/xavfsizlik sozlamalari.
+- **Mantiqiy xatolar:**
+  - Kompilyator yo'q bo'lsa kodni ishga tushirmasdan "Qabul qilindi" beradigan soxta simulyator olib tashlandi.
+  - Testsiz masala har qanday kodni "yechildi" deb qabul qilardi — endi hech qachon.
+  - Talaba va etalon kodi bitta jarayonda ishlardi (talaba etalonni buzishi mumkin edi) — endi alohida.
+  - Kodli vazifada bitta test bor edi (`print(8)` o'tib ketardi) — ko'p test (ochiq + yashirin).
+  - Vazifa: urinishlar chegarasi, server taymeri, `is_open`, javoblar faqat o'tgandan/urinish tugagandan keyin ko'rinadi.
+  - Bo'sh bazaga GET so'rovida demo vazifalar avtomatik qo'shilardi — olib tashlandi.
+  - Haftalik/oylik reyting umumiy XP bo'yicha edi — endi XPEvent tarixi bo'yicha; XP atomar.
+  - 13 nishondan 8 tasi hech qachon berilmasdi; streak faqat login'da yangilanardi.
+  - Bob bir zumda oxirigacha skroll qilinsa "o'qildi" bo'lardi — minimal o'qish vaqti; sendBeacon CSRF tufayli ishlamasdi.
+- **Admin kiritish:** testlar ko'p qatorli, mavjud testlarni tahrirlash, 7 format to'liq, "Etalondan to'ldirish" va "Etalonni tekshirish", noto'liq mashq avtomatik qoralamada qoladi, savollarda bo'sh variantni to'g'ri deb belgilash bloklangan.
+- **Yangi:** laboratoriyada Test/Natijani ayt/Tartibga sol/Test yozing formatlari, CodeMirror muharriri (mahalliy), qoralama avtosaqlash, "Yechimni ko'rish" (ko'rilsa XP berilmaydi), mavzu filtri, sahifalash, "Mashqlar" bo'limi.
+- Testlar: `tests/test_hardening_2026.py` (32 ta).
+
+## 15-Bosqich: Nashr tugmalari, C++/Java yoqildi, Onlayn Terminal (2026-12-02)
+- **Nashr qilish tugmasi**: laboratoriya, vazifa, kitob, bob, material va o'quv yo'li ro'yxatlarida holat ustunida «Nashr qilish» / «Qoralamaga» tugmasi (`admin_panel:toggle_status`, `templates/admin_panel/_status_toggle.html`). Lab va vazifa formalarida «Saqlash va nashr qilish». Lab/vazifa nashrdan oldin tekshiriladi (testlar, etalon testlardan o'tishi, ijro muhiti bor-yo'qligi) — muammo bo'lsa sababi ko'rsatiladi.
+- **C++ / Java**: g++ (WinLibs, winget) va Microsoft OpenJDK 21 o'rnatildi, `.env` da `SANDBOX_ALLOW_NATIVE=True`. Kompilyatorlar server eski PATH bilan ishga tushgan bo'lsa ham standart o'rnatish papkalaridan topiladi.
+  - C++ himoyasi qayta yozildi: faqat `<standart>` sarlavhalar; `#line/#embed/_Pragma/__has_include` taqiqlangan; kod `g++ -E` dan o'tkazilib, faqat talaba qismidagi identifikatorlar tekshiriladi (makros/`##` bilan aylanib o'tib bo'lmaydi); `std::remove` algoritmi ruxsat, `remove("fayl")` taqiq; statik linklash.
+  - Java: JDK<=23 da JVM Security Manager (fayl/tarmoq/jarayon JVM darajasida bloklanadi), `\uXXXX` taqiq, paketlar oq ro'yxati, `javac -proc:none`.
+  - `java-hello-world` mashqiga etalon yechim qo'shildi.
+- **Terminal** (`/terminal/`, `apps/sandbox/views.py`): 6 til, stdin, SQL jadval ko'rinishi, Ctrl+Enter, qoralama localStorage'da, faylga yuklab olish. Login talab qilinadi, so'rovlar cheklangan, lab bilan bir xil sandbox. Haqiqiy OS shell emas (atayin).
+- Testlar: `tests/test_publish_and_terminal.py` (18 ta). Jami 105 ta test — OK.
+
+## 16-Bosqich: Til versiyalari va qo'llanma (2026-12-02)
+- Terminal va laboratoriyada haqiqiy versiyalar avtomatik aniqlanadi (`runner.runtime_version`): Python 3.13.15, Node.js 24, Go 1.27, GCC 16.2, Java 21, SQLite 3.50.
+- C++ standarti C++23 (`CPP_STANDARD` sozlamasi, standart `c++23`). LabLanguage nomlari yangilandi.
+- Java 21 LTS atayin qoldirildi: JDK 24+ da Security Manager yo'q.
+- `docs/qollanma.html` — talaba, admin (har bir maydon) va serverga joylash qo'llanmasi.
+
+## 17-Bosqich: Yangi nom va dizayn (2026-12-02)
+- Nom: **KodMakon** (`SITE_NAME` / `SITE_TAGLINE` sozlamalari, barcha shablonlar `{{ site_name }}` dan foydalanadi). SVG logotip va favicon (`static/img/`).
+- Dizayn tizimi qayta yozildi (`static/css/style.css`): yorug' + qorong'i mavzu (tugma bilan, qurilma sozlamasidan boshlanadi, miltillashsiz), indigo brend rangi, lokal shriftlar (Inter, Plus Jakarta Sans, JetBrains Mono — Google CDN olib tashlandi). Bootstrap utilitlari (bg-dark, text-light, border-secondary...) mavzuga moslashtirildi — eski shablonlar ham ishlaydi.
+- Mobil: pastki navigatsiya paneli (Kitoblar, Lab, Vazifalar, Kabinet/Boshqaruv/Kirish, Menyu) + pastdan ochiladigan menyu; laboratoriyada «Masala/Kod/Natija» yopishqoq paneli; terminalda suzuvchi ▶ tugmasi; barmoq uchun 42px tugmalar, iOS zoom'siz 16px inputlar, safe-area.
+- Tuzatildi: `overflow-x: hidden` sababli `position: sticky` (yuqori menyu) ishlamas edi → `overflow-x: clip`. Kompyuterda navbar o'ngdan kesilib qolardi.
+- Xavfsizlik: login sahifasidagi demo parollar endi faqat `DEBUG=True` da ko'rinadi.
+- Kod muharriri va terminal ikkala mavzuda ham qorong'i (`data-theme="dark"` bilan mahalliy).
+- Testlar: `tests/test_design_brand.py` (5 ta). Jami 110 ta — OK.
+
+## 18-Bosqich: Dizayn tuzatishlari, kitob yuklash, o'quv yo'llari (2026-12-02)
+- **Dizayn**: havolalar ostidagi chiziqlar olib tashlandi (faqat matn ichidagi havolalarda nozik chiziq). Tugmalar qayta ishlandi: asosiy — gradient, outline-* — tonal (yumshoq fon), bir xil balandlik/burchak, holatlar. Segmentli filtr guruhlari.
+- **Pastki panel (Telegram uslubi)**: ekran chetidan ajralgan suzuvchi kapsula, shisha (blur) fon, faol tab ortida siljuvchi «pill» (animatsiya), faol ikonka to'ldiriladi; «Menyu» varag'i — profil kartasi, rangli ikonkali plitkalar va ro'yxat. Tuzatildi: global `nav{width:100%}` kapsulani ekrandan chiqarib yuborardi.
+- **Kitob yuklash**: kitob formasida bir nechta faylni sudrab tashlab yuklash; turi fayl ichidagi imzo bo'yicha avtomatik aniqlanadi (`services.detect_material_type`), soxta/xavfli fayllar rad etiladi. Materiallar sahifasida «Tez yuklash», material formasida «Avtomatik aniqlash» va sarlavha fayl nomidan.
+- **Ko'ruvchilar**: PDF — PDF.js (lokal, telefonda ham ishlaydi; avval `<embed>` Android'da bo'sh chiqardi); PPTX — rasmlari bilan suriladigan slaydlar, to'liq ekran, izohlar (avval shablon `slide.html` kutgani uchun slaydlar umuman ko'rinmas edi); HTML — skriptlarga ruxsat, lekin `allow-same-origin` siz (sessiyaga kira olmaydi), tarmoq yopiq.
+- **O'quv yo'llari**: talaba uchun kartalar + alohida yo'l xaritasi (`/yollar/<slug>/`, timeline, keyingi qadam). Admin uchun konstruktor: qidirib qo'shish, sudrab tartiblash (sichqoncha/barmoq), majburiy/ixtiyoriy, kitob bilan birga uning lab/vazifalari, hammasi bitta saqlashda. JS ishlamasa qadamlar o'chib ketmaydi (`builder` bayrog'i).
+- Testlar: `test_book_upload.py` (9), `test_path_builder.py` (6). Jami 125 ta — OK.
+
+## 19-Bosqich: Frontend qayta dizayni — sidebar, pastki navigatsiya, uz/en/ru (2026-12-02)
+- Qobiq: kompyuterda guruhlangan chap sidebar (O'qish / Amaliyot / Hamjamiyat / Boshqaruv), joriy bo'lim ajratilgan, yig'iladigan (ikonkali rejim, kod muharririga joy); yuqori panelda qidiruv, til, mavzu. `static/css/shell.css`, `static/js/shell.js`.
+- Telefon: pastki panel — Bosh sahifa · Yo'llar · Lab · Vazifalar · Profil (admin: Boshqaruv, mehmon: Kirish); ichki sahifalarda ota bo'lim faol; qolgan bo'limlar yuqoridagi ☰ menyuda. Safe-area, kontent ostida joy, ekran klaviaturasi ochilganda panel yashiriladi.
+- i18n: loyihada tarjima yo'q edi — infratuzilma qo'shildi (LANGUAGES uz/en/ru, `set_language`, cookie asosida; brauzer tiliga qaralmaydi). Qobiq va holat matnlari tarjima qilindi; `scripts/build_translations.py` (.po/.mo, gettext'siz; tarjimasi yo'q matn bo'lsa xato beradi). Sahifa ichidagi mavjud matnlar hali faqat o'zbekcha.
+- Holatlar: `.state` komponenti, 403/404/500 qayta yozildi, mavjud bo'sh holatlar yagona ko'rinishga.
+- Tekshiruv: 320/375/430 px (uz/en/ru, talaba/mehmon/admin) — gorizontal toshish 0; pastki panel elementlari bosib tekshirildi. `collectstatic` (DEBUG=False) — 168 fayl, `check --deploy` faqat muhit ogohlantirishlari. Testlar: `test_shell_i18n.py` (7). Jami 132 ta — OK.

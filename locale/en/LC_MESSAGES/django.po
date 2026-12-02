@@ -1,0 +1,160 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "%(n)s kun ketma-ket"
+msgstr "%(n)s-day streak"
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "Amaliyot"
+msgstr "Practice"
+
+msgid "Asosiy bo‘limlar"
+msgstr "Main sections"
+
+msgid "Asosiy menyu"
+msgstr "Main menu"
+
+msgid "Asosiy qismga o'tish"
+msgstr "Skip to main content"
+
+msgid "Bosh sahifa"
+msgstr "Home"
+
+msgid "Bosh sahifaga qaytish"
+msgstr "Back to home"
+
+msgid "Boshqaruv"
+msgstr "Admin"
+
+msgid "Boshqaruv markazi"
+msgstr "Dashboard"
+
+msgid "Bu sahifaga kirish ruxsati yo‘q"
+msgstr "You don't have access to this page"
+
+msgid "Chiqish"
+msgstr "Log out"
+
+msgid "Faollar reytingi"
+msgstr "Leaderboard"
+
+msgid "Hamjamiyat"
+msgstr "Community"
+
+msgid "Hech narsa topilmadi"
+msgstr "Nothing found"
+
+msgid "Kirish"
+msgstr "Log in"
+
+msgid "Kitob, mashq yoki vazifa qidirish…"
+msgstr "Search books, labs or assignments…"
+
+msgid "Kitoblar"
+msgstr "Books"
+
+msgid "Kod izolyatsiyalangan muhitda bajariladi"
+msgstr "Code runs in an isolated sandbox"
+
+msgid "Lab"
+msgstr "Labs"
+
+msgid "Lab mashqlari"
+msgstr "Lab tasks"
+
+msgid "Laboratoriya"
+msgstr "Labs"
+
+msgid "Manzil noto‘g‘ri yozilgan yoki sahifa o‘chirilgan bo‘lishi mumkin."
+msgstr "The address may be mistyped, or the page has been removed."
+
+msgid "Mashq javoblari"
+msgstr "Exercise answers"
+
+msgid "Mashqlar"
+msgstr "Exercises"
+
+msgid "Menyu"
+msgstr "Menu"
+
+msgid "Menyuni yig‘ish"
+msgstr "Collapse menu"
+
+msgid "Natijalarim"
+msgstr "My results"
+
+msgid "O'qish"
+msgstr "Learn"
+
+msgid "O'quv yo'llari"
+msgstr "Learning paths"
+
+msgid "O'quvchi sinov rejimi"
+msgstr "Student preview"
+
+msgid "O'quvchi sinov rejimi: natijalar reyting va baholashga yozilmaydi."
+msgstr "Student preview: results are not saved to the leaderboard or grades."
+
+msgid "Profil"
+msgstr "Profile"
+
+msgid "Qidiruv"
+msgstr "Search"
+
+msgid "Rejimdan chiqish"
+msgstr "Exit preview"
+
+msgid "Reyting"
+msgstr "Leaderboard"
+
+msgid "Ro'yxat"
+msgstr "List"
+
+msgid "Ro'yxatdan o'tish"
+msgstr "Sign up"
+
+msgid "Ruxsat yo‘q"
+msgstr "Access denied"
+
+msgid "Sahifa boshqa rol uchun mo‘ljallangan yoki tizimga boshqa hisob bilan kirgansiz."
+msgstr "This page is meant for another role, or you are signed in with a different account."
+
+msgid "Sahifa topilmadi"
+msgstr "Page not found"
+
+msgid "Sozlamalar"
+msgstr "Settings"
+
+msgid "Statistika"
+msgstr "Statistics"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "Til"
+msgstr "Language"
+
+msgid "Topshiriqlar"
+msgstr "Submissions"
+
+msgid "Vazifalar"
+msgstr "Tasks"
+
+msgid "Vazifalar va testlar"
+msgstr "Assignments & tests"
+
+msgid "Yo'llar"
+msgstr "Paths"
+
+msgid "Yopish"
+msgstr "Close"
+
+msgid "Yorug‘ / qorong‘i mavzu"
+msgstr "Light / dark theme"
+
+msgid "Yuklanmoqda…"
+msgstr "Loading…"

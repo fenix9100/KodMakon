@@ -1,168 +1,216 @@
 {% extends 'base.html' %}
-{% block title %}Laboratoriya — PySphere Universiteti{% endblock %}
+{% block title %}Laboratoriya — {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-  <!-- Sarlavha & Bosh Metrikalar -->
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+<div class="container py-3 py-lg-4">
+  <header class="page-header">
     <div>
-      <h2 class="fw-bold mb-1 brand-font"><i class="bi bi-cpu me-2 text-warning"></i>Laboratoriya</h2>
-      <p class="text-secondary small mb-0">Kitoblardagi mavzular bo'yicha amaliy masalalar. Kod izolyatsiyalangan muhitda bajariladi va darhol tekshiriladi.</p>
+      <span class="badge-custom badge-orange mb-2"><i class="bi bi-cpu-fill"></i> Avtomatik tekshiruv</span>
+      <h1 class="fw-bold">Laboratoriya</h1>
+      <p class="text-secondary small mb-0" style="max-width: 600px;">
+        Mavzular bo'yicha amaliy masalalar. Kod xavfsiz izolyatsiyalangan muhitda bajariladi va ochiq hamda yashirin testlar bilan tekshiriladi.
+      </p>
     </div>
-    
-    <div class="d-flex gap-3">
-      <div class="card-pysphere py-2 px-3 text-center">
-        <div class="fw-bold text-success fs-5">{{ solved_count }}</div>
-        <div class="text-secondary small" style="font-size: 0.8rem;">Yechildi</div>
-      </div>
-      <div class="card-pysphere py-2 px-3 text-center">
-        <div class="fw-bold text-warning fs-5">{{ total_all_tasks }}</div>
-        <div class="text-secondary small" style="font-size: 0.8rem;">Jami masala</div>
-      </div>
-      <div class="card-pysphere py-2 px-3 text-center">
-        <div class="fw-bold text-info fs-5">{{ user.xp }}</div>
-        <div class="text-secondary small" style="font-size: 0.8rem;">XP Ball</div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Dasturlash tillari holati paneli -->
-  <div class="card-pysphere mb-4 p-3">
-    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-      <span class="text-secondary small fw-bold text-uppercase"><i class="bi bi-code-square me-1"></i>Dasturlash tillari va ijro muhiti holati:</span>
+    <div class="d-flex gap-2 flex-wrap">
+      <div class="hero-stat-box py-2 px-3">
+        <span class="hero-stat-ico" style="width:32px;height:32px;flex-basis:32px;background:var(--green-soft);color:var(--green);font-size:.95rem;"><i class="bi bi-check2-circle"></i></span>
+        <div><div class="fw-bold lh-1">{{ solved_count }}</div><div class="hero-stat-lbl">Yechildi</div></div>
+      </div>
+      <div class="hero-stat-box py-2 px-3">
+        <span class="hero-stat-ico" style="width:32px;height:32px;flex-basis:32px;background:var(--amber-soft);color:var(--amber);font-size:.95rem;"><i class="bi bi-layers-fill"></i></span>
+        <div><div class="fw-bold lh-1">{{ total_all_tasks }}</div><div class="hero-stat-lbl">Jami masala</div></div>
+      </div>
+      <div class="hero-stat-box py-2 px-3">
+        <span class="hero-stat-ico" style="width:32px;height:32px;flex-basis:32px;background:var(--brand-soft);color:var(--brand-text);font-size:.95rem;"><i class="bi bi-lightning-charge-fill"></i></span>
+        <div><div class="fw-bold lh-1">{{ user.xp }}</div><div class="hero-stat-lbl">XP ball</div></div>
+      </div>
     </div>
-    <div class="d-flex flex-wrap gap-2">
+  </header>
+
+  <!-- Dasturlash tillari paneli (mobil va kompyuterda) -->
+  <div class="filter-toolbar mb-4">
+    <div class="chip-scroll w-100">
+      <a href="{% url 'laboratory:list' %}" class="btn btn-sm {% if not current_lang %}btn-orange{% else %}btn-secondary-custom{% endif %}">
+        <i class="bi bi-grid-fill"></i> Barchasi
+      </a>
       {% for lang in languages %}
-      <a href="?til={{ lang.code }}" class="btn btn-sm {% if current_lang == lang.code %}btn-warning text-dark fw-bold{% else %}btn-secondary-custom{% endif %} d-flex align-items-center gap-2">
+      <a href="?til={{ lang.code }}" class="btn btn-sm {% if current_lang == lang.code %}btn-orange{% else %}btn-secondary-custom{% endif %} d-inline-flex align-items-center gap-2">
         <span>{{ lang.name }}</span>
-        {% if lang.status == 'active' %}
-          <span class="badge-custom badge-green" style="font-size: 0.7rem;">Faol</span>
-        {% elif lang.status == 'coming_soon' %}
-          <span class="badge-custom badge-dark" style="font-size: 0.7rem;">Kutilmoqda</span>
-        {% else %}
-          <span class="badge-custom badge-red" style="font-size: 0.7rem;">Ta'mirda</span>
-        {% endif %}
+        <span class="d-none d-lg-inline">
+          {% if lang.status == 'active' and lang.runtime_ok %}
+            <span class="badge-custom badge-green" style="font-size: .68rem; padding: .15rem .45rem;">Faol</span>
+          {% elif lang.status == 'active' %}
+            <span class="badge-custom badge-dark" style="font-size: .68rem; padding: .15rem .45rem;" title="Serverda ijro muhiti ulanmagan">O'chiq</span>
+          {% elif lang.status == 'coming_soon' %}
+            <span class="badge-custom badge-dark" style="font-size: .68rem; padding: .15rem .45rem;">Kutilmoqda</span>
+          {% else %}
+            <span class="badge-custom badge-red" style="font-size: .68rem; padding: .15rem .45rem;">Ta'mirda</span>
+          {% endif %}
+        </span>
       </a>
       {% endfor %}
-      {% if current_lang %}
-      <a href="{% url 'laboratory:list' %}" class="btn btn-sm btn-outline-danger">
-        <i class="bi bi-x-circle me-1"></i> Barchasi
-      </a>
-      {% endif %}
     </div>
   </div>
 
   <div class="row g-4">
     <!-- Chap filtrlar -->
     <div class="col-lg-3">
-      <div class="card-pysphere mb-4">
-        <h6 class="fw-bold mb-3 brand-font"><i class="bi bi-funnel me-1 text-warning"></i>Filtrlar</h6>
+      <div class="app-card mb-2 mb-lg-4">
+        <button class="btn btn-secondary-custom w-100 justify-content-between d-lg-none" type="button"
+                data-bs-toggle="collapse" data-bs-target="#labFilters" aria-expanded="false" aria-controls="labFilters">
+          <span><i class="bi bi-funnel"></i> Qo'shimcha filtrlar</span><i class="bi bi-chevron-down"></i>
+        </button>
+        <h6 class="fw-bold mb-3 brand-font d-none d-lg-block"><i class="bi bi-funnel me-1 text-brand"></i>Filtrlar</h6>
+        <div class="collapse d-lg-block mt-3 mt-lg-0" id="labFilters">
+          <form method="get" action="{% url 'laboratory:list' %}">
+            {% if current_lang %}<input type="hidden" name="til" value="{{ current_lang }}">{% endif %}
 
-        <form method="get" action="{% url 'laboratory:list' %}">
-          {% if current_lang %}<input type="hidden" name="til" value="{{ current_lang }}">{% endif %}
+            <div class="mb-3">
+              <label class="form-label">Qidiruv</label>
+              <input type="search" name="q" class="form-control" placeholder="Masala nomi..." value="{{ q }}">
+            </div>
 
-          <!-- Qidiruv -->
-          <div class="mb-3">
-            <label class="form-label text-secondary small fw-bold">Qidiruv</label>
-            <input type="text" name="q" class="form-control form-control-custom" placeholder="Masala nomi..." value="{{ q }}">
-          </div>
+            <div class="mb-3">
+              <label class="form-label">Qiyinlik darajasi</label>
+              <select name="qiyinlik" class="form-select">
+                <option value="">Barchasi</option>
+                <option value="easy" {% if current_difficulty == 'easy' %}selected{% endif %}>Oson</option>
+                <option value="medium" {% if current_difficulty == 'medium' %}selected{% endif %}>O'rta</option>
+                <option value="hard" {% if current_difficulty == 'hard' %}selected{% endif %}>Qiyin</option>
+              </select>
+            </div>
 
-          <!-- Qiyinlik -->
-          <div class="mb-3">
-            <label class="form-label text-secondary small fw-bold">Qiyinlik darajasi</label>
-            <select name="qiyinlik" class="form-select form-control-custom">
-              <option value="">Barchasi</option>
-              <option value="easy" {% if current_difficulty == 'easy' %}selected{% endif %}>Oson</option>
-              <option value="medium" {% if current_difficulty == 'medium' %}selected{% endif %}>O'rta</option>
-              <option value="hard" {% if current_difficulty == 'hard' %}selected{% endif %}>Qiyin</option>
-            </select>
-          </div>
+            {% if topics %}
+            <div class="mb-3">
+              <label class="form-label">Mavzu</label>
+              <select name="mavzu" class="form-select">
+                <option value="">Barchasi</option>
+                {% for tp in topics %}
+                <option value="{{ tp.topic }}" {% if current_topic == tp.topic %}selected{% endif %}>{{ tp.topic }} ({{ tp.cnt }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% endif %}
 
-          <!-- Format -->
-          <div class="mb-3">
-            <label class="form-label text-secondary small fw-bold">Format</label>
-            <select name="format" class="form-select form-control-custom">
-              <option value="">Barchasi</option>
-              <option value="code_writing" {% if current_format == 'code_writing' %}selected{% endif %}>Kod yozish</option>
-              <option value="find_bug" {% if current_format == 'find_bug' %}selected{% endif %}>Xatoni top</option>
-              <option value="fill_blank" {% if current_format == 'fill_blank' %}selected{% endif %}>Bo'shliqni to'ldir</option>
-              <option value="multiple_choice" {% if current_format == 'multiple_choice' %}selected{% endif %}>Test</option>
-            </select>
-          </div>
+            <div class="mb-3">
+              <label class="form-label">Format</label>
+              <select name="format" class="form-select">
+                <option value="">Barchasi</option>
+                {% for val, label in formats %}
+                <option value="{{ val }}" {% if current_format == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
 
-          <!-- Holat -->
-          <div class="mb-3">
-            <label class="form-label text-muted small fw-bold">Yechim holati</label>
-            <select name="holat" class="form-select form-control-custom">
-              <option value="">Barchasi</option>
-              <option value="yechilgan" {% if current_status == 'yechilgan' %}selected{% endif %}>Yechilgan</option>
-              <option value="yechilmagan" {% if current_status == 'yechilmagan' %}selected{% endif %}>Yechilmagan</option>
-            </select>
-          </div>
+            <div class="mb-3">
+              <label class="form-label">Yechim holati</label>
+              <select name="holat" class="form-select">
+                <option value="">Barchasi</option>
+                <option value="yechilgan" {% if current_status == 'yechilgan' %}selected{% endif %}>Yechilgan</option>
+                <option value="yechilmagan" {% if current_status == 'yechilmagan' %}selected{% endif %}>Yechilmagan</option>
+              </select>
+            </div>
 
-          <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-sm btn-orange w-100">Filtrlash</button>
-            <a href="{% url 'laboratory:list' %}" class="btn btn-sm btn-secondary-custom">Tozalash</a>
-          </div>
-        </form>
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-sm btn-orange flex-grow-1"><i class="bi bi-funnel"></i> Qo'llash</button>
+              <a href="{% url 'laboratory:list' %}" class="btn btn-sm btn-secondary-custom">Tozalash</a>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
 
     <!-- O'ng masalalar ro'yxati -->
     <div class="col-lg-9">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="text-muted small">Topildi: <strong class="text-light">{{ tasks.count }}</strong> ta masala</span>
+        <span class="text-muted small">Topildi: <strong class="text-light">{{ tasks_count }}</strong> ta masala</span>
+        <a href="{% url 'sandbox:terminal' %}" class="btn btn-sm btn-secondary-custom"><i class="bi bi-terminal"></i> Erkin terminal</a>
       </div>
 
       <div class="d-flex flex-column gap-3">
         {% for t in tasks %}
-        <div class="card-pysphere p-3 d-flex justify-content-between flex-wrap gap-3 align-items-center">
-          <div class="flex-grow-1" style="min-width: 250px;">
+        <div class="app-card p-3 d-flex justify-content-between flex-column flex-sm-row gap-3 align-items-sm-center">
+          <div class="min-w-0 flex-grow-1">
             <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-              <h5 class="fw-bold mb-0">
+              <h5 class="fw-bold mb-0 fs-6">
                 <a href="{% url 'laboratory:detail' t.slug %}" class="text-light text-decoration-none">
                   {{ t.title }}
                 </a>
               </h5>
-              
               {% if t.id in solved_task_ids %}
-                <span class="badge bg-success small"><i class="bi bi-check-circle-fill"></i> Yechildi</span>
+                <span class="badge-custom badge-green"><i class="bi bi-check-circle-fill"></i> Yechildi</span>
+              {% elif t.id in locked_task_ids %}
+                <span class="badge-custom badge-amber"><i class="bi bi-lock-fill"></i> Qulflangan</span>
               {% endif %}
             </div>
 
-            <p class="text-muted small mb-2">{{ t.description|truncatewords:25 }}</p>
+            <p class="text-muted small mb-2">{{ t.description|truncatewords:24 }}</p>
 
-            <div class="d-flex gap-2 flex-wrap">
+            <div class="d-flex gap-1 flex-wrap">
               <span class="badge-custom badge-dark">{{ t.language.name }}</span>
-              <span class="badge-custom {% if t.difficulty == 'easy' %}badge-green{% elif t.difficulty == 'medium' %}badge-orange{% else %}badge-dark text-danger border-danger{% endif %}">
+              <span class="badge-custom {% if t.difficulty == 'easy' %}badge-green{% elif t.difficulty == 'medium' %}badge-amber{% else %}badge-red{% endif %}">
                 {{ t.get_difficulty_display }}
               </span>
               <span class="badge-custom badge-blue">{{ t.get_task_format_display }}</span>
+              {% if t.topic %}<span class="badge-custom badge-dark">{{ t.topic }}</span>{% endif %}
               <span class="badge-custom badge-orange">+{{ t.xp_reward }} XP</span>
-              {% if t.chapter %}
-                <a href="{% url 'courses:chapter_read' t.chapter.book.slug t.chapter.slug %}" class="badge-custom badge-dark text-decoration-none text-muted">
-                  <i class="bi bi-book"></i> Kitobda: {{ t.chapter.chapter_number }}-bob
+              {% if t.book %}
+                <span class="badge-custom badge-dark"><i class="bi bi-book"></i> {{ t.book.title|truncatechars:22 }}</span>
+              {% elif t.chapter %}
+                <a href="{% url 'courses:chapter_read' t.chapter.book.slug t.chapter.slug %}" class="badge-custom badge-dark text-decoration-none">
+                  <i class="bi bi-book"></i> {{ t.chapter.chapter_number }}-bob
                 </a>
               {% endif %}
             </div>
           </div>
 
-          <div>
-            <a href="{% url 'laboratory:detail' t.slug %}" class="btn btn-sm {% if t.id in solved_task_ids %}btn-secondary-custom{% else %}btn-orange{% endif %}">
-              {% if t.id in solved_task_ids %}Qayta ishlash{% else %}Yechish <i class="bi bi-chevron-right"></i>{% endif %}
-            </a>
+          <div class="flex-shrink-0">
+            {% if t.id in locked_task_ids %}
+              <a href="{% url 'laboratory:detail' t.slug %}" class="btn btn-sm btn-secondary-custom text-warning w-100">
+                <i class="bi bi-lock-fill"></i> Qulflangan
+              </a>
+            {% elif t.id in solved_task_ids %}
+              <a href="{% url 'laboratory:detail' t.slug %}" class="btn btn-sm btn-secondary-custom w-100">
+                Qayta ishlash <i class="bi bi-arrow-repeat"></i>
+              </a>
+            {% else %}
+              <a href="{% url 'laboratory:detail' t.slug %}" class="btn btn-sm btn-orange w-100">
+                Yechish <i class="bi bi-chevron-right"></i>
+              </a>
+            {% endif %}
           </div>
         </div>
         {% empty %}
-        <div class="card-pysphere text-center py-5">
-          <div class="fs-1 text-muted mb-2"><i class="bi bi-inbox"></i></div>
-          <h6 class="fw-bold text-light">Masalalar topilmadi</h6>
-          <p class="text-muted small mb-0">Tanlangan filtrlar bo'yicha masalalar mavjud emas.</p>
+        <div class="state is-info">
+          <div class="state-ico"><i class="bi bi-inbox"></i></div>
+          <h3>Masalalar topilmadi</h3>
+          <p>Tanlangan filtrlar bo'yicha masalalar mavjud emas.</p>
+          <a href="{% url 'laboratory:list' %}" class="btn btn-sm btn-orange">Barcha masalalar</a>
         </div>
         {% endfor %}
       </div>
+
+      {% if page_obj.has_other_pages %}
+      <nav class="mt-4" aria-label="Sahifalar">
+        <ul class="pagination pagination-sm justify-content-center flex-wrap">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}">&laquo;</a></li>
+          {% endif %}
+          {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}
+              <li class="page-item active" aria-current="page"><span class="page-link">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+              <li class="page-item"><a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ num }}">{{ num }}</a></li>
+            {% endif %}
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}">&raquo;</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
     </div>
   </div>
-
 </div>
 {% endblock %}

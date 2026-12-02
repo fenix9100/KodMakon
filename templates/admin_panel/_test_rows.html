@@ -1,0 +1,121 @@
+{# Test keyslar muharriri (laboratoriya va kodli vazifa uchun umumiy). Kontekst: test_rows, report #}
+<div class="app-card mb-4 p-3 bg-dark border border-secondary" id="testCasesCard">
+  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+    <h6 class="fw-bold text-warning mb-0"><i class="bi bi-shield-check me-2"></i>Test keyslar</h6>
+    <button type="button" class="btn btn-sm btn-outline-warning js-add-test"><i class="bi bi-plus-circle me-1"></i> Test qo'shish</button>
+  </div>
+  <p class="text-secondary small mb-3">
+    Har bir test: <strong>kirish</strong> (stdin; funksiyali masalada — argumentlar, masalan <code>3, 5</code> yoki <code>[1, 2, 3]</code>)
+    va <strong>kutilgan natija</strong>. Ko'p qatorli kirish/chiqish uchun Enter bosing. Kamida bitta test <em>ochiq</em> bo'lsin —
+    talaba uni misol sifatida ko'radi; yashirin testlar qattiq kodlashga (<code>print(8)</code>) qarshi.
+    <br>Natijani qo'lda yozish shart emas: etalon yechimni kiriting va <strong>«Etalondan to'ldirish»</strong> tugmasini bosing.
+  </p>
+
+  <div class="d-flex flex-column gap-2 js-test-rows">
+    {% for row in test_rows %}
+    <div class="test-row p-2 rounded bg-black border border-secondary">
+      <input type="hidden" name="tc_id" value="{{ row.id|default:'' }}">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="small fw-bold text-light js-test-title">Test #{{ forloop.counter }}</span>
+        <div class="d-flex align-items-center gap-2">
+          <select name="tc_hidden" class="form-select form-select-sm bg-dark text-light border-secondary" style="width:auto">
+            <option value="0" {% if not row.is_hidden %}selected{% endif %}>Ochiq</option>
+            <option value="1" {% if row.is_hidden %}selected{% endif %}>Yashirin</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 js-remove-test" title="Testni o'chirish"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+      <div class="row g-2">
+        <div class="col-md-6">
+          <textarea name="tc_stdin" rows="2" class="form-control form-control-custom font-code small" placeholder="Kirish (stdin)">{{ row.stdin }}</textarea>
+        </div>
+        <div class="col-md-6">
+          <textarea name="tc_expected" rows="2" class="form-control form-control-custom font-code small" placeholder="Kutilgan natija">{{ row.expected }}</textarea>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <template class="js-test-template">
+    <div class="test-row p-2 rounded bg-black border border-warning">
+      <input type="hidden" name="tc_id" value="">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="small fw-bold text-warning js-test-title">Yangi test</span>
+        <div class="d-flex align-items-center gap-2">
+          <select name="tc_hidden" class="form-select form-select-sm bg-dark text-light border-secondary" style="width:auto">
+            <option value="0">Ochiq</option>
+            <option value="1">Yashirin</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 js-remove-test" title="O'chirish"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+      <div class="row g-2">
+        <div class="col-md-6"><textarea name="tc_stdin" rows="2" class="form-control form-control-custom font-code small" placeholder="Kirish (stdin)"></textarea></div>
+        <div class="col-md-6"><textarea name="tc_expected" rows="2" class="form-control form-control-custom font-code small" placeholder="Kutilgan natija"></textarea></div>
+      </div>
+    </div>
+  </template>
+
+  {% if report %}
+  <div class="mt-3">
+    <h6 class="fw-bold small {% if report.all_passed %}text-success{% elif report.unavailable %}text-warning{% else %}text-danger{% endif %}">
+      <i class="bi bi-clipboard-check me-1"></i>Etalon yechim tekshiruvi:
+      {% if report.unavailable %}ijro muhiti mavjud emas{% elif report.all_passed %}barcha testlardan o'tdi ✓{% else %}xatolar bor ✗{% endif %}
+    </h6>
+    <div class="table-responsive-custom">
+      <table class="table-custom table-compact small">
+        <thead><tr><th>#</th><th>Kirish</th><th>Kutilgan</th><th>Etalon natijasi</th><th>Holat</th></tr></thead>
+        <tbody>
+          {% for r in report.rows %}
+          <tr>
+            <td>{{ r.idx }}{% if r.is_hidden %} <span class="badge bg-secondary">yashirin</span>{% endif %}</td>
+            <td><pre class="mb-0 small">{{ r.stdin|default:"(bo'sh)" }}</pre></td>
+            <td><pre class="mb-0 small">{{ r.expected }}</pre></td>
+            <td><pre class="mb-0 small">{% if r.actual %}{{ r.actual }}{% else %}{{ r.error }}{% endif %}</pre></td>
+            <td>{% if r.passed %}<span class="badge bg-success">O'tdi</span>{% else %}<span class="badge bg-danger">{{ r.status }}</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+(function () {
+  const card = document.getElementById('testCasesCard');
+  if (!card || card.dataset.bound) return;
+  card.dataset.bound = '1';
+  const list = card.querySelector('.js-test-rows');
+  const tpl = card.querySelector('.js-test-template');
+  const renumber = () => list.querySelectorAll('.test-row').forEach((row, i) => {
+    const t = row.querySelector('.js-test-title'); if (t) t.textContent = `Test #${i + 1}`;
+  });
+  card.querySelector('.js-add-test').addEventListener('click', () => {
+    list.appendChild(tpl.content.cloneNode(true));
+    renumber();
+    const rows = list.querySelectorAll('.test-row');
+    const last = rows[rows.length - 1];
+    if (rows.length > 1) last.querySelector('select[name=tc_hidden]').value = '1';
+    last.querySelector('textarea').focus();
+  });
+  list.addEventListener('click', (e) => {
+    const btn = e.target.closest('.js-remove-test');
+    if (!btn) return;
+    const row = btn.closest('.test-row');
+    const idInput = row.querySelector('input[name=tc_id]');
+    if (idInput && idInput.value) {
+      const del = document.createElement('input');
+      del.type = 'hidden'; del.name = 'tc_delete'; del.value = idInput.value;
+      card.appendChild(del);
+    }
+    row.remove();
+    renumber();
+  });
+  if (!list.querySelector('.test-row')) {
+    card.querySelector('.js-add-test').click();
+  }
+})();
+</script>

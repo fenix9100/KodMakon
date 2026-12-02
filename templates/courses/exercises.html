@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Mashqlar — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-3 py-lg-4" style="max-width: 960px;">
+  <header class="page-header">
+    <div>
+      <span class="badge-custom badge-orange mb-2"><i class="bi bi-pencil-square"></i> Mustaqil amaliyot</span>
+      <h1 class="fw-bold">Mashqlar</h1>
+      <p class="text-secondary small mb-0" style="max-width: 640px;">
+        Kitoblardagi «Talaba ishi» topshiriqlari. O'zingiz bajarib natijani yozasiz — o'qituvchi tekshirib izoh qoldiradi.
+      </p>
+    </div>
+    <div class="page-actions">
+      <a href="{% url 'courses:catalog' %}" class="btn btn-sm btn-secondary-custom"><i class="bi bi-book"></i> Kitoblar</a>
+    </div>
+  </header>
+
+  {% for bd in books_data %}
+  <div class="app-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+      <h5 class="fw-bold mb-0"><i class="bi bi-book-half me-2 text-brand"></i>{{ bd.book.title }}</h5>
+      <span class="badge-custom badge-dark">{{ bd.done }} / {{ bd.total }} bob yozildi</span>
+    </div>
+    <div class="progress-custom mb-3" role="progressbar" aria-label="Progress">
+      <div class="progress-bar-custom h-100" style="width: {% widthratio bd.done bd.total 100 %}%"></div>
+    </div>
+    <div class="list-group list-group-flush">
+      {% for it in bd.items %}
+      <a href="{% url 'courses:exercise_detail' bd.book.slug it.chapter.slug %}" class="list-group-item list-group-item-action bg-transparent text-light border-secondary d-flex justify-content-between align-items-center gap-2 py-3 px-2">
+        <span class="fw-semibold">{{ it.chapter.chapter_number }}-bob. {{ it.chapter.title }}</span>
+        {% if it.answer %}
+          {% if it.answer.status == 'reviewed' %}<span class="badge-custom badge-green"><i class="bi bi-check-lg"></i> Tekshirildi</span>
+          {% elif it.answer.status == 'revision' %}<span class="badge-custom badge-red"><i class="bi bi-arrow-repeat"></i> Qayta ishlash</span>
+          {% else %}<span class="badge-custom badge-blue"><i class="bi bi-clock"></i> Yuborilgan</span>{% endif %}
+        {% else %}
+          <span class="btn btn-sm btn-secondary-custom py-1 px-2">Yozish <i class="bi bi-chevron-right"></i></span>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="state is-info">
+    <div class="state-ico"><i class="bi bi-inbox"></i></div>
+    <h3>Hozircha mashqlar yo'q</h3>
+    <p>O'qituvchi boblarga «Talaba ishi» topshiriqlarini qo'shganda shu yerda paydo bo'ladi.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

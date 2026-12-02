@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
-{% block title %}{% if is_edit %}Kitobni tahrirlash{% else %}Yangi Kitob qo'shish{% endif %} — PySphere Universiteti{% endblock %}
+{% load static %}
+{% block title %}{% if is_edit %}Kitobni tahrirlash{% else %}Yangi Kitob qo'shish{% endif %} — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -13,12 +14,12 @@
         </ol>
       </nav>
 
-      <div class="card-pysphere p-4">
+      <div class="app-card p-4">
         <h4 class="fw-bold brand-font text-light mb-4">
           <i class="bi bi-book me-2 text-warning"></i>{% if is_edit %}«{{ book.title }}» kitobini tahrirlash{% else %}Yangi Kitob qo'shish{% endif %}
         </h4>
 
-        <form method="post">
+        <form method="post" enctype="multipart/form-data">
           {% csrf_token %}
 
           <div class="mb-3">
@@ -27,12 +28,12 @@
           </div>
 
           <div class="row g-3 mb-3">
-            <div class="col-md-6">
+            <div class="col-md-4">
               <label class="form-label text-muted small fw-bold">Slug (URL identifikator)</label>
-              <input type="text" name="slug" value="{{ book.slug|default:'' }}" class="form-control form-control-custom" placeholder="Bo'sh qoldirilsa avtomatik yaratiladi">
+              <input type="text" name="slug" value="{{ book.slug|default:'' }}" class="form-control form-control-custom" placeholder="Avtomatik yaratiladi">
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-4">
               <label class="form-label text-muted small fw-bold">Yo'nalish / Bo'lim *</label>
               <select name="section" class="form-select bg-dark text-light border-secondary" required>
                 {% for sec in sections %}
@@ -40,11 +41,56 @@
                 {% endfor %}
               </select>
             </div>
+
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold">Dasturlash Tili (O'quv yo'li uchun)</label>
+              <select name="language" class="form-select bg-dark text-light border-secondary">
+                <option value="">(Avtomatik / Tanlanmagan)</option>
+                {% for lang in languages %}
+                  <option value="{{ lang.id }}" {% if book.language_id == lang.id %}selected{% endif %}>{{ lang.name }} ({{ lang.code }})</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold">Muallif(lar)</label>
+              <input type="text" name="author" value="{{ book.author|default:'' }}" class="form-control form-control-custom" placeholder="Masalan: Allen B. Downey">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold">Ochiq Litsenziya</label>
+              <input type="text" name="license_name" value="{{ book.license_name|default:'' }}" class="form-control form-control-custom" placeholder="Masalan: CC BY-NC-SA 4.0">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold">Rasmiy Manba Havolasi (URL)</label>
+              <input type="url" name="source_url" value="{{ book.source_url|default:'' }}" class="form-control form-control-custom" placeholder="https://...">
+            </div>
           </div>
 
           <div class="mb-3">
             <label class="form-label text-muted small fw-bold">Kitob Tavsifi</label>
             <textarea name="description" class="form-control form-control-custom" rows="3" placeholder="Kitob nima haqida, qaysi mavzularni qamrab oladi...">{{ book.description|default:'' }}</textarea>
+          </div>
+
+          <!-- Kitob fayllari: PDF, slaydlar, Word, HTML... (turi avtomatik aniqlanadi) -->
+          <div class="mb-4">
+            <div class="form-section-title"><span class="num"><i class="bi bi-paperclip"></i></span>Kitob fayli (ixtiyoriy)</div>
+            {% include 'admin_panel/_file_dropzone.html' with field='book_files' multiple=True %}
+            <div class="form-text text-muted small mt-2">
+              Bir yoki bir nechta fayl tanlashingiz mumkin. Har biri kitobning <b>materiali</b> bo'lib qo'shiladi va talabaga
+              brauzerning o'zida ochiladi: PDF — sahifalab, PowerPoint — slaydlab (rasmlari bilan), Word va HTML — sahifa ko'rinishida.
+              Matnli boblarni keyin «Boblar» bo'limida qo'shishingiz mumkin.
+            </div>
+            {% if is_edit and book.materials.exists %}
+            <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+              <span class="small text-muted">Hozir kitobda:</span>
+              {% for m in book.materials.all|slice:":6" %}
+                <a href="{% url 'courses:material_read' book.slug m.slug %}" target="_blank" class="badge-custom badge-dark">{{ m.get_material_type_display|truncatechars:18 }}: {{ m.title|truncatechars:24 }}</a>
+              {% endfor %}
+              <a href="{% url 'admin_panel:materials_list' book.slug %}" class="btn btn-sm btn-outline-warning">Hammasini boshqarish</a>
+            </div>
+            {% endif %}
           </div>
 
           <div class="row g-3 mb-4">
@@ -70,6 +116,52 @@
             </label>
           </div>
 
+          <!-- 4-ISH: Kitobga Laboratoriya va Vazifalarni biriktirish -->
+          <input type="hidden" name="sync_attachments" value="1">
+          <div class="app-card mb-4 p-3 bg-dark border border-secondary">
+            <h6 class="fw-bold text-warning mb-1">
+              <i class="bi bi-link-45deg me-1"></i>Ushbu kitobga biriktirilgan amaliyotlar (Kitob o'qib tugatilmaguncha talabaga qulflanadi)
+            </h6>
+            <p class="text-muted small mb-3">
+              Biriktirilgan laboratoriya va vazifalar talaba ushbu kitobning barcha bob va materiallarini oxirigacha o'qimaguncha qulflangan bo'ladi.
+            </p>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label text-light small fw-bold"><i class="bi bi-cpu text-warning me-1"></i>Laboratoriya mashqlari:</label>
+                <div class="p-2 rounded bg-black border border-secondary" style="max-height: 180px; overflow-y: auto;">
+                  {% for lab in all_labs %}
+                  <div class="form-check small mb-1">
+                    <input class="form-check-input" type="checkbox" name="attached_labs" value="{{ lab.id }}" id="att_lab_{{ lab.id }}"
+                           {% if attached_lab_ids and lab.id in attached_lab_ids %}checked{% endif %}>
+                    <label class="form-check-label text-light" for="att_lab_{{ lab.id }}">
+                      {{ lab.title }} <span class="text-secondary">({{ lab.language.name }})</span>
+                    </label>
+                  </div>
+                  {% empty %}
+                  <div class="text-muted small">Laboratoriya mashqlari yo'q.</div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label text-light small fw-bold"><i class="bi bi-journal-check text-info me-1"></i>Vazifa va Sinovlar:</label>
+                <div class="p-2 rounded bg-black border border-secondary" style="max-height: 180px; overflow-y: auto;">
+                  {% for asg in all_assignments %}
+                  <div class="form-check small mb-1">
+                    <input class="form-check-input" type="checkbox" name="attached_assignments" value="{{ asg.id }}" id="att_asg_{{ asg.id }}"
+                           {% if attached_asg_ids and asg.id in attached_asg_ids %}checked{% endif %}>
+                    <label class="form-check-label text-light" for="att_asg_{{ asg.id }}">
+                      {{ asg.title }} <span class="text-secondary">({{ asg.get_assignment_type_display }})</span>
+                    </label>
+                  </div>
+                  {% empty %}
+                  <div class="text-muted small">Vazifalar yo'q.</div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="d-flex justify-content-between">
             <a href="{% url 'admin_panel:books_list' %}" class="btn btn-secondary-custom">Bekor qilish</a>
             <button type="submit" class="btn btn-orange px-4">
@@ -82,3 +174,5 @@
   </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/dropzone.js' %}?v={{ asset_version }}"></script>{% endblock %}

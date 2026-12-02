@@ -1,18 +1,19 @@
 {% extends 'base.html' %}
-{% block title %}Kirish — PySphere Universiteti{% endblock %}
+{% load static %}
+{% block title %}Kirish — {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container py-5">
+<div class="container py-4 py-lg-5">
   <div class="row justify-content-center">
     <div class="col-12 col-sm-10 col-md-8 col-lg-5">
-      <div class="card-pysphere shadow-lg">
+      <div class="app-card shadow-lg p-4 p-md-4">
         <div class="text-center mb-4">
-          <div class="brand-logo justify-content-center mb-2 fs-3">
-            <span class="brand-dot"></span>
-            <span>PySphere Universitet</span>
-          </div>
-          <h4 class="fw-bold mb-1">Tizimga kirish</h4>
-          <p class="text-secondary small">Universitet masofaviy ta'lim kabinetingizga kiring</p>
+          <a href="{% url 'courses:catalog' %}" class="brand-logo justify-content-center mb-3 fs-4">
+            <img src="{% static 'img/logo.svg' %}" alt="" width="38" height="38" class="brand-mark" style="width:38px;height:38px;flex-basis:38px">
+            <span>{{ site_name }}</span>
+          </a>
+          <h1 class="h4 fw-bold mb-1">Tizimga kirish</h1>
+          <p class="text-secondary small mb-0">Shaxsiy ta'lim kabinetingizga kiring</p>
         </div>
 
         <form method="post" action="{% url 'accounts:login' %}">
@@ -20,33 +21,53 @@
           <input type="hidden" name="next" value="{{ next }}">
 
           <div class="mb-3">
-            <label for="phoneInput" class="form-label text-secondary small fw-bold">Telefon raqami</label>
+            <label for="phoneInput" class="form-label">Telefon raqami</label>
             <div class="input-group">
-              <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-telephone"></i></span>
-              <input type="tel" id="phoneInput" name="phone" class="form-control form-control-custom" placeholder="+998 90 123 45 67" value="{{ phone|default:'' }}" required autofocus>
+              <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+              <input type="tel" id="phoneInput" name="phone" class="form-control" placeholder="+998 90 123 45 67" value="{{ phone|default:'' }}" required autofocus>
             </div>
           </div>
 
           <div class="mb-4">
-            <label for="passwordInput" class="form-label text-secondary small fw-bold">Parol</label>
+            <label for="passwordInput" class="form-label">Parol</label>
             <div class="input-group">
-              <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-lock"></i></span>
-              <input type="password" id="passwordInput" name="password" class="form-control form-control-custom" placeholder="Parolingizni kiriting" required>
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input type="password" id="passwordInput" name="password" class="form-control" placeholder="Parolingizni kiriting" required>
+              <button type="button" class="btn btn-secondary-custom js-pw-toggle" aria-label="Parolni ko'rsatish" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
             </div>
           </div>
 
           <button type="submit" class="btn btn-orange w-100 py-2 fs-6">
-            <i class="bi bi-box-arrow-in-right me-1"></i> Kirish
+            <i class="bi bi-box-arrow-in-right"></i> Kirish
           </button>
         </form>
 
-        <div class="mt-4 pt-3 border-top border-secondary text-center">
-          <p class="text-secondary small mb-2">Sinov uchun demo hisoblar:</p>
-          <div class="d-flex flex-column gap-1 text-secondary" style="font-size: 0.85rem;">
-            <div><strong class="text-light">Talaba:</strong> <code>+998991112233</code> / <code>Talaba123!</code></div>
-            <div><strong class="text-warning">Admin:</strong> <code>+998990001122</code> / <code>Admin123!</code></div>
+        <div class="mt-3 text-center">
+          <p class="text-secondary small mb-0">
+            Hali hisobingiz yo'qmi?
+            <a href="{% url 'accounts:register' %}{% if next %}?next={{ next }}{% endif %}" class="fw-bold ms-1">
+              Ro'yxatdan o'tish <i class="bi bi-arrow-right"></i>
+            </a>
+          </p>
+        </div>
+
+        {% if show_demo_accounts %}
+        <div class="mt-4 pt-3 border-top">
+          <div class="text-muted small text-center mb-2">Lokal sinov uchun demo hisoblar:</div>
+          <div class="d-flex flex-column gap-2 small">
+            <div class="card-inner-box py-2 px-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+              <div><strong class="text-light">Talaba:</strong> <code>+998991112233</code> / <code>Talaba123!</code></div>
+              <button type="button" class="btn btn-sm btn-secondary-custom py-1 px-2" onclick="document.getElementById('phoneInput').value='+998991112233';document.getElementById('passwordInput').value='Talaba123!';">To'ldirish</button>
+            </div>
+            <div class="card-inner-box py-2 px-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+              <div><strong class="text-warning">Admin:</strong> <code>+998990001122</code> / <code>Admin123!</code></div>
+              <button type="button" class="btn btn-sm btn-secondary-custom py-1 px-2" onclick="document.getElementById('phoneInput').value='+998990001122';document.getElementById('passwordInput').value='Admin123!';">To'ldirish</button>
+            </div>
           </div>
         </div>
+        {% endif %}
       </div>
     </div>
   </div>

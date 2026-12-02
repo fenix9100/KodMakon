@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Talabalar Topshiriqlari — PySphere Universiteti{% endblock %}
+{% block title %}Talabalar Topshiriqlari — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -21,7 +21,7 @@
   </div>
 
   <!-- Filtrlash -->
-  <div class="card-pysphere mb-4 p-3">
+  <div class="app-card mb-4 p-3">
     <form method="get" class="row g-2 align-items-center">
       <div class="col-md-5">
         <select name="talaba" class="form-select form-select-sm bg-dark text-light border-secondary">
@@ -54,7 +54,7 @@
   </div>
 
   <!-- 1. Laboratoriya mashqlari topshiriqlari -->
-  <div class="card-pysphere mb-4 p-4">
+  <div class="app-card mb-4 p-4">
     <h5 class="fw-bold text-light mb-3"><i class="bi bi-cpu me-2 text-warning"></i>Laboratoriya mashqlari yechimlari</h5>
     {% if lab_submissions %}
     <div class="table-responsive-custom">
@@ -97,8 +97,8 @@
   </div>
 
   <!-- 2. Vazifalar va Sinovlar topshiriqlari -->
-  <div class="card-pysphere p-4">
-    <h5 class="fw-bold text-light mb-3"><i class="bi bi-journal-check me-2 text-success"></i>Uy vazifalari va Sinovlar topshiriqlari</h5>
+  <div class="app-card p-4">
+    <h5 class="fw-bold text-light mb-3"><i class="bi bi-journal-check me-2 text-success"></i>Uy vazifalari va Sinovlar topshiriqlari (Tekshirish va Baholash)</h5>
     {% if quiz_submissions %}
     <div class="table-responsive-custom">
       <table class="table-custom small">
@@ -107,10 +107,10 @@
             <th>Vaqt</th>
             <th>Talaba</th>
             <th>Topshiriq nomi</th>
-            <th>Turi</th>
+            <th>Talaba Javobi / Kodi</th>
             <th>Natija (Ball)</th>
             <th>Holati</th>
-            <th>Baholovchi fikri</th>
+            <th>O'qituvchi Tekshiruvi / Baholash</th>
           </tr>
         </thead>
         <tbody>
@@ -118,23 +118,45 @@
           <tr>
             <td class="text-secondary">{{ qsub.submitted_at|date:"d.m.Y H:i" }}</td>
             <td class="fw-bold text-light">{{ qsub.user.full_name|default:qsub.user.phone }}</td>
-            <td class="text-secondary">{{ qsub.assignment.title }}</td>
             <td>
-              <span class="badge-custom {% if qsub.assignment.assignment_type == 'homework' %}badge-green{% else %}badge-orange{% endif %}">
+              <div class="text-light fw-bold">{{ qsub.assignment.title }}</div>
+              <span class="badge-custom {% if qsub.assignment.assignment_type == 'homework' %}badge-green{% else %}badge-orange{% endif %}" style="font-size: 0.7rem;">
                 {{ qsub.assignment.get_assignment_type_display }}
               </span>
             </td>
-            <td class="fw-bold {% if qsub.is_passed %}text-success{% else %}text-danger{% endif %}">
+            <td style="max-width: 280px;">
+              {% if qsub.code %}
+                <pre class="p-2 rounded bg-black text-warning border border-secondary font-code mb-0 small" style="max-height: 110px; overflow: auto; white-space: pre-wrap;">{{ qsub.code }}</pre>
+              {% else %}
+                <span class="text-muted">Test javoblari ({{ qsub.feedback|default:"-" }})</span>
+              {% endif %}
+            </td>
+            <td class="fw-bold {% if qsub.is_passed %}text-success{% else %}text-warning{% endif %} fs-6">
               {{ qsub.score }}%
             </td>
             <td>
               {% if qsub.is_passed %}
-                <span class="badge-custom badge-green"><i class="bi bi-check-lg"></i> O'tdi</span>
+                <span class="badge-custom badge-green"><i class="bi bi-check-lg"></i> To'g'ri (O'tdi)</span>
               {% else %}
-                <span class="badge-custom badge-red"><i class="bi bi-x-lg"></i> O'tmadi</span>
+                <span class="badge-custom badge-orange"><i class="bi bi-clock"></i> Tekshiruvda / O'tmadi</span>
               {% endif %}
             </td>
-            <td class="text-secondary">{{ qsub.feedback|default:"-" }}</td>
+            <td style="min-width: 270px;">
+              <form method="post" action="{% url 'admin_panel:grade_submission' qsub.id %}" class="d-flex flex-column gap-1">
+                {% csrf_token %}
+                <div class="d-flex gap-1 align-items-center">
+                  <input type="number" name="score" value="{{ qsub.score }}" min="0" max="100" class="form-control form-control-sm bg-dark text-light border-secondary" style="width: 70px;" title="Ball (0-100)">
+                  <select name="is_passed" class="form-select form-select-sm bg-dark text-light border-secondary" style="width: 115px;">
+                    <option value="1" {% if qsub.is_passed %}selected{% endif %}>To'g'ri</option>
+                    <option value="0" {% if not qsub.is_passed %}selected{% endif %}>Xato</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-orange px-2" title="Bahoni saqlash">
+                    <i class="bi bi-check2-all"></i> Baholash
+                  </button>
+                </div>
+                <input type="text" name="feedback" value="{{ qsub.feedback }}" class="form-control form-control-sm bg-dark text-light border-secondary small" placeholder="O'qituvchi izohi...">
+              </form>
+            </td>
           </tr>
           {% endfor %}
         </tbody>

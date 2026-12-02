@@ -117,10 +117,10 @@ class TestFlowCAdminAndTasks(TestCase):
             'task_format': 'code_writing',
             'xp_reward': 20,
             'description': "Berilgan n sonining kvadratini hisoblang.",
-            'stdin_1': "5",
-            'stdout_1': "25",
-            'stdin_2': "9",
-            'stdout_2': "81",
+            'tc_id': ['', ''],
+            'tc_stdin': ["5", "9"],
+            'tc_expected': ["25", "81"],
+            'tc_hidden': ['0', '1'],
             'status': 'published'
         })
         self.assertEqual(resp_lab_create.status_code, 302)
@@ -178,14 +178,16 @@ class TestFlowCAdminAndTasks(TestCase):
             'section': self.section.id,
             'description': "Murakkablik nazariyasi bo'yicha yakuniy sinov.",
             'xp_reward': 100,
+            'is_open': 'on',
             'status': 'published',
-            'q_text': "Binar qidiruv algoritmining vaqt murakkabligi nima?",
-            'choice_a': "O(log n)",
-            'choice_b': "O(n)",
-            'choice_c': "O(n^2)",
-            'choice_d': "O(1)",
-            'correct_choice': "A",
-            'explanation': "Binar qidiruv har bir qadamda qidiruv sohasini 2 marta qisqartiradi."
+            'q_id': [''],
+            'q_text': ["Binar qidiruv algoritmining vaqt murakkabligi nima?"],
+            'q_a': ["O(log n)"],
+            'q_b': ["O(n)"],
+            'q_c': ["O(n^2)"],
+            'q_d': ["O(1)"],
+            'q_correct': ["A"],
+            'q_expl': ["Binar qidiruv har bir qadamda qidiruv sohasini 2 marta qisqartiradi."],
         })
         self.assertEqual(resp_create.status_code, 302)
 
@@ -211,3 +213,154 @@ class TestFlowCAdminAndTasks(TestCase):
         self.assertTrue(submit_data['ok'])
         self.assertEqual(submit_data['score'], 100)
         self.assertTrue(submit_data['is_passed'])
+
+    def test_lab_reference_function_blocks_hardcoded_cheat_solution(self):
+        """
+        O'qituvchi laboratoriya mashqiga to'g'ri funksiyani (sample_solution) va
+        majburiy funksiya nomini (required_function_name) kiritganda:
+        1) O'quvchi shunchaki print(javob) qilsa rad etiladi.
+        2) O'quvchi funksiya yozib ichida faqat bitta javobni qattiq kodlasa (return 10),
+           o'qituvchi funksiyasi va yashirin testlar buni ushlaydi va xato qaytaradi.
+        3) O'quvchi to'g'ri funksiya ketma-ketligini yozgandagina 100% qabul qilinadi.
+        """
+        self.client_admin.post('/boshqaruv/laboratoriya/yangi/', {
+            'title': "Ikki son ko'paytmasi funksiyasi",
+            'slug': "kopaytma-funksiya",
+            'language': self.lang.id,
+            'section': self.section.id,
+            'difficulty': 'easy',
+            'task_format': 'code_writing',
+            'xp_reward': 25,
+            'description': "kopaytir(a, b) funksiyasini yozing.",
+            'required_function_name': 'kopaytir',
+            'forbidden_constructs': 'eval, exec',
+            'sample_solution': "def kopaytir(a, b):\n    return a * b",
+            'tc_id': ['', ''],
+            'tc_stdin': ["3 4", "7 8"],
+            'tc_expected': ["12", "56"],
+            'tc_hidden': ['0', '1'],
+            'status': 'published'
+        })
+        task = LabTask.objects.get(slug='kopaytma-funksiya')
+        self.assertEqual(task.required_function_name, 'kopaytir')
+
+        # 1-holat: O'quvchi funksiya yozmasdan shunchaki print(12) yozadi -> RAD ETILADI
+        resp_cheat1 = self.client_student.post(
+            f'/lab/{task.slug}/execute/',
+            data={'code': "print(12)", 'action': 'submit'},
+            content_type='application/json'
+        )
+        data_cheat1 = resp_cheat1.json()
+        self.assertFalse(data_cheat1['is_passed'])
+        self.assertIn("kopaytir", data_cheat1['error_message'])
+
+        # 2-holat: O'quvchi funksiya yozadi, lekin return o'rniga print() qiladi -> RAD ETILADI
+        resp_cheat2 = self.client_student.post(
+            f'/lab/{task.slug}/execute/',
+            data={'code': "def kopaytir(a, b):\n    print(a * b)", 'action': 'submit'},
+            content_type='application/json'
+        )
+        data_cheat2 = resp_cheat2.json()
+        self.assertFalse(data_cheat2['is_passed'])
+        self.assertIn("return", data_cheat2['error_message'])
+
+        # 3-holat: O'quvchi taqiqlangan eval() funksiyasidan foydalanadi -> RAD ETILADI
+        resp_cheat3 = self.client_student.post(
+            f'/lab/{task.slug}/execute/',
+            data={'code': "def kopaytir(a, b):\n    return eval('a * b')", 'action': 'submit'},
+            content_type='application/json'
+        )
+        data_cheat3 = resp_cheat3.json()
+        self.assertFalse(data_cheat3['is_passed'])
+        self.assertIn("eval", data_cheat3['error_message'])
+
+        # 4-holat: O'quvchi to'g'ri javob chiqaradigan xato/hardcoded funksiya yozadi (return 12) -> RAD ETILADI
+        resp_cheat4 = self.client_student.post(
+            f'/lab/{task.slug}/execute/',
+            data={'code': "def kopaytir(a, b):\n    return 12", 'action': 'submit'},
+            content_type='application/json'
+        )
+        data_cheat4 = resp_cheat4.json()
+        self.assertFalse(data_cheat4['is_passed'])
+
+        # 5-holat: O'quvchi haqiqiy to'g'ri funksiyani yozadi -> QABUL QILINADI!
+        resp_valid = self.client_student.post(
+            f'/lab/{task.slug}/execute/',
+            data={'code': "def kopaytir(x, y):\n    natija = x * y\n    return natija", 'action': 'submit'},
+            content_type='application/json'
+        )
+        data_valid = resp_valid.json()
+        self.assertTrue(data_valid['is_passed'])
+        self.assertEqual(data_valid['status'], 'accepted')
+
+    def test_multi_question_quiz_creation_and_teacher_preview_isolation(self):
+        """
+        1) O'qituvchi bitta vazifaga bir vaqtning o'zida bir nechta test savollarini qo'sha oladi.
+        2) O'qituvchi (Admin) 'O'quvchi sinov rejimi'da test va laboratoriya ishlaganda,
+           natijasi tekshiriladi, lekin XP, reyting va statistikaga yozilmaydi!
+        """
+        resp_create = self.client_admin.post('/boshqaruv/vazifalar/yangi/', {
+            'title': "Ko'p Savolli Python Sinovi",
+            'slug': "kop-savolli-sinov",
+            'assignment_type': 'homework',
+            'submission_format': 'quiz',
+            'section': self.section.id,
+            'description': "3 ta savoldan iborat test.",
+            'xp_reward': 90,
+            'is_open': 'on',
+            'status': 'published',
+            'q_id': ['', '', ''],
+            'q_text': ["1-savol: 2 + 2 nechaga teng?", "2-savol: len('uz') nechaga teng?", "3-savol: 3 * 3 nechaga teng?"],
+            'q_a': ["4", "1", "6"],
+            'q_b': ["5", "2", "9"],
+            'q_c': ["6", "3", "12"],
+            'q_d': ["7", "4", "3"],
+            'q_correct': ["A", "B", "B"],
+            'q_expl': ["", "Uzunligi 2", "Ko'paytma 9"]
+        })
+        self.assertEqual(resp_create.status_code, 302)
+        asg = Assignment.objects.get(slug='kop-savolli-sinov')
+        self.assertEqual(asg.questions.count(), 3)
+
+        # Admin O'quvchi sinov rejimiga kiradi va shu testni o'zi ishlab ko'radi
+        resp_hub = self.client_admin.get('/boshqaruv/sinov-rejimi/')
+        self.assertEqual(resp_hub.status_code, 200)
+        self.assertContains(resp_hub, "Savolli Python Sinovi")
+
+        initial_admin_xp = self.admin.xp
+        initial_subs_count = AssignmentSubmission.objects.count()
+
+        q_list = list(asg.questions.order_by('order', 'id'))
+        resp_admin_solve = self.client_admin.post(
+            f'/vazifa/{asg.slug}/bajarish/',
+            data={'answers': {str(q_list[0].id): 'A', str(q_list[1].id): 'B', str(q_list[2].id): 'B'}},
+            content_type='application/json'
+        )
+        self.assertEqual(resp_admin_solve.status_code, 200)
+        solve_data = resp_admin_solve.json()
+        self.assertTrue(solve_data['ok'])
+        self.assertEqual(solve_data['score'], 100)
+        self.assertTrue(solve_data['is_teacher_preview'])
+
+        # Admin XP oshmagan va AssignmentSubmission bazaga yozilmagan bo'lishi SHART!
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.xp, initial_admin_xp)
+        self.assertEqual(AssignmentSubmission.objects.count(), initial_subs_count)
+
+    def test_student_registration_flow(self):
+        """Mehmon foydalanuvchi /royxatdan-otish/ sahifasidan yangi talaba hisobini ocha oladi"""
+        resp_get = self.client_guest.get('/royxatdan-otish/')
+        self.assertEqual(resp_get.status_code, 200)
+        self.assertContains(resp_get, "Ro'yxatdan o'tish")
+
+        resp_post = self.client_guest.post('/royxatdan-otish/', {
+            'full_name': "Yangi Talaba Sardor",
+            'phone': "+998905556677",
+            'password': "SardorPassword123!",
+            'confirm_password': "SardorPassword123!"
+        })
+        self.assertEqual(resp_post.status_code, 302)
+        new_user = User.objects.filter(phone="+998905556677").first()
+        self.assertIsNotNone(new_user)
+        self.assertEqual(new_user.full_name, "Yangi Talaba Sardor")
+        self.assertEqual(new_user.role, User.Role.STUDENT)

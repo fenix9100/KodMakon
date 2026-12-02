@@ -1,0 +1,518 @@
+{% extends 'base.html' %}
+{% load markdown_extras static %}
+{% block title %}{{ material.title }} ({{ material.get_material_type_display }}) — {{ book.title }}{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/viewers.css' %}?v={{ asset_version }}">{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 960px;">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'courses:catalog' %}">Kutubxona</a></li>
+      <li class="breadcrumb-item"><span class="text-secondary">{{ book.title }}</span></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ material.title }}</li>
+    </ol>
+  </nav>
+
+  <!-- Sarlavha va Material Metrikalari -->
+  <div class="mb-4 pb-3 border-bottom border-secondary">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <span class="badge-custom badge-orange">
+        <i class="bi bi-file-earmark-richtext me-1"></i> {{ material.get_material_type_display }}
+      </span>
+
+      {% if user.is_authenticated and not user.is_admin_user and not is_teacher_preview %}
+      <div class="d-flex align-items-center gap-2 small">
+        <span id="readingProgressBadge" class="badge {% if user_progress and user_progress.is_completed %}bg-success{% else %}bg-secondary{% endif %}">
+          {% if user_progress and user_progress.is_completed %}
+            <i class="bi bi-check-circle-fill me-1"></i> Tugatilgan ({{ user_progress.max_scroll_percent|default:100 }}%)
+          {% else %}
+            <i class="bi bi-eye me-1"></i> O'qish jarayoni: <span id="readingPercentText">{{ user_progress.max_scroll_percent|default:0 }}</span>%
+          {% endif %}
+        </span>
+      </div>
+      {% endif %}
+    </div>
+
+    <h1 class="display-6 fw-bold brand-font mb-2">{{ material.title }}</h1>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 text-secondary small mt-3">
+      <div>
+        <i class="bi bi-book me-1 text-warning"></i> Kitob: <strong class="text-light">{{ book.title }}</strong>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-secondary-custom" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas">
+          <i class="bi bi-list-nested me-1 text-warning"></i> Mundarija ({{ all_chapters|length }} bob, {{ all_materials|length }} material)
+        </button>
+        {% if material.file %}
+        <a href="{{ material.file.url }}" download class="btn btn-sm btn-outline-warning">
+          <i class="bi bi-download me-1"></i> Yuklab olish ({{ material.file_extension }})
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if conversion_error %}
+  <div class="alert alert-warning bg-dark text-warning border-warning small mb-4">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ conversion_error }}
+    {% if material.file %}
+    <div class="mt-2">
+      <a href="{{ material.file.url }}" download class="btn btn-sm btn-warning text-dark fw-bold">
+        <i class="bi bi-download me-1"></i> Faylni yuklab olish
+      </a>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Material Kontenti (Turiga qarab) -->
+  <article id="materialContentContainer" class="mb-5">
+    {% if material.material_type == 'pdf' %}
+      {% if material.file %}
+      <div class="doc-viewer" data-pdf-src="{{ material.file.url }}" data-worker="{% static 'vendor/pdfjs/pdf.worker.min.mjs' %}">
+        <div class="viewer-bar">
+          <span class="viewer-title"><i class="bi bi-file-earmark-pdf-fill text-danger"></i><span class="d-none d-sm-inline"> PDF</span></span>
+          <span class="viewer-count"><span class="js-page">1</span> / <span class="js-pages">…</span></span>
+          <div class="ms-auto d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary js-zoom-out" aria-label="Kichiklashtirish"><i class="bi bi-zoom-out"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary js-zoom-in" aria-label="Kattalashtirish"><i class="bi bi-zoom-in"></i></button>
+            <a href="{{ material.file.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" aria-label="Yangi oynada ochish"><i class="bi bi-box-arrow-up-right"></i></a>
+            <a href="{{ material.file.url }}" download class="btn btn-sm btn-outline-secondary" aria-label="Yuklab olish"><i class="bi bi-download"></i></a>
+          </div>
+        </div>
+        <div class="pdf-pages js-pages-wrap">
+          <div class="viewer-loading"><span class="spinner-border spinner-border-sm"></span> Hujjat yuklanmoqda…</div>
+        </div>
+      </div>
+      {% endif %}
+
+    {% elif material.material_type == 'docx' %}
+      {% if docx_html %}
+      <div class="app-card p-3 p-md-4 markdown-body">
+        {{ docx_html|safe }}
+      </div>
+      {% elif material.file %}
+      <div class="app-card text-center py-5">
+        <div class="fs-1 text-primary mb-2"><i class="bi bi-file-earmark-word"></i></div>
+        <h5 class="fw-bold text-light mb-2">{{ material.title }}</h5>
+        <p class="text-secondary small mb-3">Bu Word hujjatni brauzerda ko'rsatib bo'lmadi — yuklab oling.</p>
+        <a href="{{ material.file.url }}" download class="btn btn-orange"><i class="bi bi-download"></i> Yuklab olish</a>
+      </div>
+      {% endif %}
+
+    {% elif material.material_type == 'pptx' %}
+      {% if pptx_slides %}
+      <div class="slide-deck" id="slideDeck">
+        <div class="viewer-bar">
+          <span class="viewer-title"><i class="bi bi-easel2-fill text-warning"></i><span class="d-none d-sm-inline"> Slaydlar</span></span>
+          <span class="viewer-count"><span class="js-cur">1</span> / {{ pptx_slides|length }}</span>
+          <div class="ms-auto d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary js-prev" aria-label="Oldingi slayd"><i class="bi bi-chevron-left"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary js-next" aria-label="Keyingi slayd"><i class="bi bi-chevron-right"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary js-full" aria-label="To'liq ekran"><i class="bi bi-arrows-fullscreen"></i></button>
+            {% if material.file %}<a href="{{ material.file.url }}" download class="btn btn-sm btn-outline-secondary" aria-label="Yuklab olish"><i class="bi bi-download"></i></a>{% endif %}
+          </div>
+        </div>
+        <div class="slide-track js-track" tabindex="0" aria-label="Slaydlar (chapga-o'ngga suring)">
+          {% for slide in pptx_slides %}
+          <section class="slide" aria-label="{{ slide.number }}-slayd">
+            <div class="slide-inner">
+              <div class="slide-num">{{ slide.number }}</div>
+              {% if slide.has_title %}<h3 class="slide-title">{{ slide.title }}</h3>{% endif %}
+              <div class="slide-body {% if slide.images and slide.items %}has-media{% endif %}">
+                {% if slide.items %}
+                <ul class="slide-points">
+                  {% for it in slide.items %}<li class="lvl-{{ it.level }}">{{ it.text }}</li>{% endfor %}
+                </ul>
+                {% endif %}
+                {% if slide.images %}
+                <div class="slide-media">
+                  {% for img in slide.images %}<img src="{{ img }}" alt="{{ slide.number }}-slayd rasmi" loading="lazy">{% endfor %}
+                </div>
+                {% endif %}
+                {% for tbl in slide.tables %}
+                <div class="table-responsive-custom mt-2"><table class="table-custom table-compact"><tbody>
+                  {% for row in tbl %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+                </tbody></table></div>
+                {% endfor %}
+                {% if not slide.items and not slide.images and not slide.tables %}
+                <p class="text-muted text-center my-auto">Bu slaydda matn yoki rasm yo'q (dizayn elementlari brauzerda ko'rsatilmaydi).</p>
+                {% endif %}
+              </div>
+              {% if slide.notes %}<details class="slide-notes"><summary>Ma'ruzachi izohlari</summary>{{ slide.notes|linebreaksbr }}</details>{% endif %}
+            </div>
+          </section>
+          {% endfor %}
+        </div>
+        <div class="slide-dots" aria-hidden="true">
+          {% for slide in pptx_slides %}<button type="button" class="js-dot{% if forloop.first %} active{% endif %}" tabindex="-1"></button>{% endfor %}
+        </div>
+      </div>
+      {% elif material.file %}
+      <div class="app-card text-center py-5">
+        <div class="fs-1 text-warning mb-2"><i class="bi bi-file-earmark-slides"></i></div>
+        <h5 class="fw-bold text-light mb-2">{{ material.title }}</h5>
+        <p class="text-secondary small mb-3">Bu taqdimotni (.ppt eski format) brauzerda ko'rsatib bo'lmaydi — yuklab oling.</p>
+        <a href="{{ material.file.url }}" download class="btn btn-orange"><i class="bi bi-download"></i> Yuklab olish</a>
+      </div>
+      {% endif %}
+
+    {% elif material.material_type == 'html' %}
+      <div class="doc-viewer" id="htmlViewer">
+        <div class="viewer-bar">
+          <span class="viewer-title"><i class="bi bi-filetype-html text-info"></i> Interaktiv sahifa</span>
+          <div class="ms-auto d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary js-full" aria-label="To'liq ekran"><i class="bi bi-arrows-fullscreen"></i></button>
+            <a href="{% url 'courses:material_html_iframe' book.slug material.slug %}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" aria-label="Yangi oynada ochish"><i class="bi bi-box-arrow-up-right"></i></a>
+          </div>
+        </div>
+        <iframe src="{% url 'courses:material_html_iframe' book.slug material.slug %}"
+                sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+                class="html-frame" title="{{ material.title }}" loading="lazy"></iframe>
+      </div>
+    {% elif material.material_type == 'video' %}
+      <div class="app-card p-3">
+        {% if material.file %}
+          <video id="materialVideoPlayer" controls class="w-100 rounded border border-secondary bg-black" style="max-height: 540px;">
+            <source src="{{ material.file.url }}">
+            Brauzeringiz HTML5 videoni qo'llab-quvvatlamaydi.
+          </video>
+        {% elif video_embed_url %}
+          <div class="ratio ratio-16x9 rounded overflow-hidden border border-secondary">
+            <iframe
+              id="materialExternalVideoIframe"
+              src="{{ video_embed_url }}"
+              title="{{ material.title }}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+        {% elif material.external_url %}
+          <div class="text-center py-4">
+            <p class="text-secondary small mb-3">Tashqi video manbasi:</p>
+            <a href="{{ material.external_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-orange">
+              <i class="bi bi-play-btn-fill me-1"></i> Videoni ko'rish
+            </a>
+          </div>
+        {% endif %}
+      </div>
+
+    {% elif material.material_type == 'text' %}
+      <div class="app-card p-3 p-md-4 markdown-body">
+        {{ material.text_content|render_markdown }}
+      </div>
+
+    {% else %}
+      <!-- Boshqa fayllar (yuklab olish) -->
+      <div class="app-card text-center py-5">
+        <div class="fs-1 text-warning mb-3"><i class="bi bi-file-earmark-arrow-down"></i></div>
+        <h4 class="fw-bold text-light mb-2">{{ material.title }}</h4>
+        <p class="text-secondary small mb-4">
+          Qo'shimcha o'quv fayli ({{ material.file_extension|default:"fayl" }}). Quyidagi tugma orqali yuklab olishingiz mumkin.
+        </p>
+        {% if material.file %}
+        <a href="{{ material.file.url }}" download class="btn btn-orange px-4">
+          <i class="bi bi-download me-2"></i> Yuklab olish
+        </a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </article>
+
+  <!-- Kitobga biriktirilgan Laboratoriya va Vazifalar (4-ISH) -->
+  {% if book_labs or book_assignments %}
+  <div class="app-card mb-4 p-4 border-warning">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <h5 class="fw-bold brand-font text-warning mb-0">
+        <i class="bi bi-cpu me-2"></i>Ushbu kitob bo'yicha amaliy topshiriqlar
+      </h5>
+      {% if book_completed %}
+        <span class="badge bg-success"><i class="bi bi-unlock-fill me-1"></i> Barcha topshiriqlar ochiq</span>
+      {% else %}
+        <span class="badge bg-secondary"><i class="bi bi-lock-fill me-1"></i> Kitob tugatilgach ochiladi</span>
+      {% endif %}
+    </div>
+
+    {% if not book_completed %}
+    <div class="alert alert-dark border-warning small text-warning mb-3">
+      <i class="bi bi-lock-fill me-1"></i> {{ book_lock_reason }}
+    </div>
+    {% endif %}
+
+    <div class="row g-3">
+      {% for lab in book_labs %}
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="small text-warning fw-bold"><i class="bi bi-cpu me-1"></i> Laboratoriya</div>
+            <div class="fw-bold text-light">{{ lab.title }}</div>
+          </div>
+          {% if book_completed %}
+            <a href="{% url 'laboratory:detail' lab.slug %}" class="btn btn-sm btn-orange text-nowrap">
+              Bajarish <i class="bi bi-arrow-right"></i>
+            </a>
+          {% else %}
+            <span class="btn btn-sm btn-secondary-custom disabled text-nowrap" title="{{ book_lock_reason }}">
+              <i class="bi bi-lock-fill"></i> Qulflangan
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+
+      {% for asg in book_assignments %}
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="small text-info fw-bold"><i class="bi bi-journal-check me-1"></i> Vazifa / Sinov</div>
+            <div class="fw-bold text-light">{{ asg.title }}</div>
+          </div>
+          {% if book_completed %}
+            <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-sm btn-orange text-nowrap">
+              Bajarish <i class="bi bi-arrow-right"></i>
+            </a>
+          {% else %}
+            <span class="btn btn-sm btn-secondary-custom disabled text-nowrap" title="{{ book_lock_reason }}">
+              <i class="bi bi-lock-fill"></i> Qulflangan
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Navigatsiya: Oldingi / Keyingi Material -->
+  <div class="chapter-pager">
+    {% if prev_material %}
+      <a href="{% url 'courses:material_read' book.slug prev_material.slug %}" class="pager-btn">
+        <i class="bi bi-arrow-left fs-5 text-muted"></i>
+        <span class="min-w-0">
+          <span class="pager-meta">Oldingi material</span>
+          <span class="pager-title">{{ prev_material.title }}</span>
+        </span>
+      </a>
+    {% else %}
+      <a href="{% url 'courses:catalog' %}" class="pager-btn">
+        <i class="bi bi-grid fs-5 text-muted"></i>
+        <span class="min-w-0">
+          <span class="pager-meta">Orqaga</span>
+          <span class="pager-title">Kutubxonaga qaytish</span>
+        </span>
+      </a>
+    {% endif %}
+
+    {% if next_material %}
+      <a href="{% url 'courses:material_read' book.slug next_material.slug %}" class="pager-btn pager-next">
+        <span class="min-w-0">
+          <span class="pager-meta">Keyingi material</span>
+          <span class="pager-title">{{ next_material.title }}</span>
+        </span>
+        <i class="bi bi-arrow-right fs-5"></i>
+      </a>
+    {% else %}
+      <a href="{% url 'courses:catalog' %}" class="pager-btn pager-next">
+        <span class="min-w-0">
+          <span class="pager-meta">Yakun</span>
+          <span class="pager-title">Kutubxonaga qaytish</span>
+        </span>
+        <i class="bi bi-check2-all fs-5"></i>
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Mundarija (Offcanvas Sidebar) -->
+  <div class="offcanvas offcanvas-start bg-dark text-light border-secondary" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+    <div class="offcanvas-header border-bottom border-secondary">
+      <h5 class="offcanvas-title fw-bold text-light" id="tocOffcanvasLabel">
+        <i class="bi bi-book me-2 text-warning"></i>{{ book.title }}
+      </h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+      {% if all_chapters %}
+      <div class="px-3 py-2 bg-black text-secondary small fw-bold text-uppercase border-bottom border-secondary">
+        Boblar ({{ all_chapters|length }})
+      </div>
+      <div class="list-group list-group-flush bg-dark">
+        {% for ch in all_chapters %}
+        <a href="{% url 'courses:chapter_read' book.slug ch.slug %}" class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center">
+          <div>
+            <span class="fw-bold text-warning me-2">{{ ch.chapter_number }}-bob:</span>
+            <span>{{ ch.title }}</span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if all_materials %}
+      <div class="px-3 py-2 bg-black text-secondary small fw-bold text-uppercase border-bottom border-secondary">
+        Qo'shimcha Materiallar ({{ all_materials|length }})
+      </div>
+      <div class="list-group list-group-flush bg-dark">
+        {% for mat in all_materials %}
+        <a href="{% url 'courses:material_read' book.slug mat.slug %}" class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center {% if mat.id == material.id %}active bg-primary border-primary{% endif %}">
+          <div>
+            <i class="bi bi-file-earmark-richtext me-1"></i>
+            <span>{{ mat.title }}</span>
+          </div>
+          <span class="badge bg-secondary small">{{ mat.get_material_type_display }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/viewers.js' %}?v={{ asset_version }}" data-pdfjs="{% static 'vendor/pdfjs/pdf.min.mjs' %}" id="viewersScript"></script>
+{% if user.is_authenticated and not user.is_admin_user and not is_teacher_preview %}
+<script>
+(function() {
+  const HEARTBEAT_URL = "{% url 'courses:reading_heartbeat_api' %}";
+  const CSRF_TOKEN = "{{ csrf_token }}";
+  const ITEM_ID = {{ material.id }};
+  const MATERIAL_TYPE = "{{ material.material_type }}";
+
+  let maxScrollPercent = {{ user_progress.max_scroll_percent|default:0 }};
+  let videoWatchPercent = {{ user_progress.video_watch_percent|default:0 }};
+  let accumulatedActiveSec = 0;
+  let lastInteractionTime = Date.now();
+  const IDLE_TIMEOUT_MS = 30000; // 30 soniya harakatsiz qolsa vaqt hisoblanmaydi
+
+  function markInteraction() {
+    lastInteractionTime = Date.now();
+  }
+
+  ['scroll', 'mousemove', 'keydown', 'click', 'touchstart'].forEach(evt => {
+    window.addEventListener(evt, markInteraction, { passive: true });
+  });
+
+  function calculateScrollPercent() {
+    if (MATERIAL_TYPE === 'pdf' || MATERIAL_TYPE === 'other' || MATERIAL_TYPE === 'html') {
+      // Embed yoki yuklab olinadigan fayllarda sahifa ko'rilishi va skroll birgalikda 100% beradi
+      const docEl = document.documentElement;
+      const scrollTop = window.scrollY || docEl.scrollTop || 0;
+      const scrollHeight = Math.max(docEl.scrollHeight, document.body.scrollHeight);
+      const clientHeight = docEl.clientHeight || window.innerHeight;
+      if (scrollHeight <= clientHeight + 80) {
+        return 100;
+      }
+      const pct = Math.min(100, Math.round(((scrollTop + clientHeight) / scrollHeight) * 100));
+      return Math.max(pct, 90);
+    }
+
+    const docEl = document.documentElement;
+    const scrollTop = window.scrollY || docEl.scrollTop || 0;
+    const scrollHeight = Math.max(docEl.scrollHeight, document.body.scrollHeight);
+    const clientHeight = docEl.clientHeight || window.innerHeight;
+    if (scrollHeight <= clientHeight + 50) {
+      return 100;
+    }
+    return Math.min(100, Math.max(0, Math.round(((scrollTop + clientHeight) / scrollHeight) * 100)));
+  }
+
+  function updateLocalMetrics() {
+    const currentScroll = calculateScrollPercent();
+    if (currentScroll > maxScrollPercent) {
+      maxScrollPercent = currentScroll;
+    }
+    const pctEl = document.getElementById('readingPercentText');
+    if (pctEl) {
+      pctEl.textContent = Math.max(maxScrollPercent, videoWatchPercent);
+    }
+  }
+
+  window.addEventListener('scroll', updateLocalMetrics, { passive: true });
+  updateLocalMetrics();
+
+  // HTML5 Video bo'lsa ko'rish foizini kuzatish
+  const videoEl = document.getElementById('materialVideoPlayer');
+  if (videoEl) {
+    videoEl.addEventListener('timeupdate', function() {
+      markInteraction();
+      if (videoEl.duration && videoEl.duration > 0) {
+        const vPct = Math.min(100, Math.round((videoEl.currentTime / videoEl.duration) * 100));
+        if (vPct > videoWatchPercent) {
+          videoWatchPercent = vPct;
+          updateLocalMetrics();
+        }
+      }
+    });
+    videoEl.addEventListener('ended', function() {
+      videoWatchPercent = 100;
+      updateLocalMetrics();
+      sendHeartbeat(false);
+    });
+  }
+
+  // Har 1 soniyada faol vaqtni tekshirish (Page Visibility + Idle Detection)
+  setInterval(function() {
+    if (document.visibilityState === 'visible' && (Date.now() - lastInteractionTime) < IDLE_TIMEOUT_MS) {
+      accumulatedActiveSec += 1;
+    }
+  }, 1000);
+
+  function sendHeartbeat(useBeacon) {
+    updateLocalMetrics();
+    const delta = accumulatedActiveSec;
+    accumulatedActiveSec = 0;
+
+    const payload = JSON.stringify({
+      item_type: 'material',
+      item_id: ITEM_ID,
+      delta_seconds: delta,
+      scroll_percent: maxScrollPercent,
+      video_percent: videoWatchPercent,
+      csrfmiddlewaretoken: CSRF_TOKEN
+    });
+
+    if (useBeacon && navigator.sendBeacon) {
+      // sendBeacon sarlavha (X-CSRFToken) yubora olmaydi - token FormData ichida yuboriladi
+      const fd = new FormData();
+      Object.entries(JSON.parse(payload)).forEach(([k, v]) => fd.append(k, v));
+      navigator.sendBeacon(HEARTBEAT_URL, fd);
+      return;
+    }
+
+    fetch(HEARTBEAT_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': CSRF_TOKEN
+      },
+      body: payload,
+      keepalive: true
+    }).then(r => r.json()).then(data => {
+      if (data && data.ok) {
+        const badge = document.getElementById('readingProgressBadge');
+        if (data.is_completed && badge) {
+          badge.className = 'badge bg-success';
+          badge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Tugatilgan (' + data.max_scroll_percent + '%)';
+        }
+      }
+    }).catch(() => {});
+  }
+
+  // Dastlabki ochilganda va har 10 soniyada heartbeat yuborish
+  setTimeout(() => sendHeartbeat(false), 1500);
+  setInterval(() => sendHeartbeat(false), 10000);
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'hidden') {
+      sendHeartbeat(true);
+    }
+  });
+  window.addEventListener('pagehide', function() {
+    sendHeartbeat(true);
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

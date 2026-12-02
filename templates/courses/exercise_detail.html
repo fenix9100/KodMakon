@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load markdown_extras %}
+{% block title %}Mashq: {{ chapter.title }} — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-3 py-lg-4" style="max-width: 860px;">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'courses:exercises' %}">Mashqlar</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'courses:chapter_read' book.slug chapter.slug %}">{{ book.title }}</a></li>
+      <li class="breadcrumb-item active">{{ chapter.chapter_number }}-bob</li>
+    </ol>
+  </nav>
+
+  <div class="app-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <span class="badge-custom badge-orange"><i class="bi bi-pencil-square"></i> Talaba ishi</span>
+      <a href="{% url 'courses:chapter_read' book.slug chapter.slug %}" class="btn btn-sm btn-secondary-custom">
+        <i class="bi bi-book"></i> Bobni o'qish
+      </a>
+    </div>
+    <h4 class="fw-bold brand-font mb-2">{{ chapter.chapter_number }}-bob: {{ chapter.title }}</h4>
+    <div class="markdown-body small mt-2">{{ chapter.student_work|render_markdown }}</div>
+  </div>
+
+  {% if answer and answer.teacher_comment %}
+  <div class="app-card mb-4 {% if answer.status == 'revision' %}border-danger{% else %}border-success{% endif %}">
+    <div class="fw-bold small mb-1 {% if answer.status == 'revision' %}text-danger{% else %}text-success{% endif %}">
+      <i class="bi bi-chat-square-quote me-1"></i>O'qituvchi izohi ({{ answer.get_status_display }}{% if answer.reviewed_at %}, {{ answer.reviewed_at|date:"d.m.Y H:i" }}{% endif %}):
+    </div>
+    <div class="text-light small">{{ answer.teacher_comment|linebreaksbr }}</div>
+  </div>
+  {% endif %}
+
+  <form method="post" class="app-card">
+    {% csrf_token %}
+    <label for="answerText" class="form-label fw-bold">Sizning javobingiz{% if answer %} ({{ answer.get_status_display }}){% endif %}</label>
+    <textarea id="answerText" name="answer_text" rows="11" class="form-control mb-3" maxlength="20000" required placeholder="Qanday yechdingiz, qanday natija oldingiz yoki qaysi joyi savol tug'dirdi — batafsil yozing...">{{ answer.answer_text|default:'' }}</textarea>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'courses:exercises' %}" class="btn btn-secondary-custom"><i class="bi bi-arrow-left"></i> Orqaga</a>
+        {% if answer %}<span class="text-muted small">Yangilangan: {{ answer.updated_at|date:"d.m.Y H:i" }}</span>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-orange px-4"><i class="bi bi-send-fill"></i> {% if answer %}Yangilash{% else %}Yuborish{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

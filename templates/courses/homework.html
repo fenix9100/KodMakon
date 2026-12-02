@@ -1,174 +1,147 @@
 {% extends 'base.html' %}
-{% block title %}Vazifalar va Sinovlar — PySphere Universiteti{% endblock %}
+{% block title %}Vazifalar va Sinovlar — {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-  <!-- Sarlavha qismi -->
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+<div class="container py-3 py-lg-4">
+  <header class="page-header">
     <div>
-      <div class="badge-custom badge-orange mb-2">
-        <i class="bi bi-journal-check me-1"></i> O'quv Rejasi & Baholash
-      </div>
-      <h2 class="display-6 fw-bold brand-font mb-1">Uy Vazifalari va Sinovlar</h2>
+      <span class="badge-custom badge-orange mb-2"><i class="bi bi-journal-check"></i> O'quv rejasi va baholash</span>
+      <h1 class="fw-bold">Uy Vazifalari va Sinovlar</h1>
       <p class="text-secondary small mb-0">
-        Jami: <strong class="text-light">{{ total_count }}</strong> ta topshiriq &nbsp;•&nbsp; 
-        <strong class="text-light">{{ homework_count }}</strong> ta vazifa &nbsp;•&nbsp; 
+        Jami: <strong class="text-light">{{ total_count }}</strong> ta topshiriq ·
+        <strong class="text-light">{{ homework_count }}</strong> ta vazifa ·
         <strong class="text-light">{{ assessment_count }}</strong> ta sinov/imtihon
       </p>
     </div>
-    <div>
-      <a href="{% url 'laboratory:list' %}" class="btn btn-outline-warning btn-sm">
-        <i class="bi bi-cpu me-1"></i> Laboratoriyaga o'tish
+    <div class="page-actions">
+      <a href="{% url 'laboratory:list' %}" class="btn btn-sm btn-secondary-custom">
+        <i class="bi bi-cpu"></i> Laboratoriya
       </a>
     </div>
-  </div>
+  </header>
 
-  <div class="card-pysphere mb-4 border-warning">
-    <div class="d-flex align-items-center gap-3">
-      <div class="fs-2 text-warning"><i class="bi bi-award-fill"></i></div>
-      <div>
-        <h6 class="fw-bold mb-1 text-light">Bilimingizni Tekshiring va Uy Vazifalari</h6>
-        <p class="text-secondary small mb-0">
-          Ushbu yagona bo'limda barcha uy vazifalari, avtomatik baholanadigan topshiriqlar va kurs yakuni bo'yicha imtihon sinovlari birlashtirilgan. Oldingi sinovlar va yangi topshiriqlar shu yerda aks etadi.
-        </p>
-      </div>
+  <div class="app-card mb-4 p-3 d-flex align-items-center gap-3" style="border-color: color-mix(in srgb, var(--brand) 30%, transparent);">
+    <span class="icon-bubble"><i class="bi bi-award-fill"></i></span>
+    <div class="min-w-0">
+      <div class="fw-bold text-light small">Bilimingizni Tekshiring — yagona topshiriqlar markazi</div>
+      <div class="text-muted small">Barcha uy vazifalari, kodli amaliyotlar va yakuniy sinovlar bir joyda. Oldingi sinovlar va yangi vazifalar natijalari avtomatik saqlanadi.</div>
     </div>
   </div>
 
-  <!-- Filtrlash va Saralash Tablari -->
-  <div class="card-pysphere mb-4 p-3">
-    <div class="row g-3 align-items-center justify-content-between">
-      <!-- Tur bo'yicha tablar (Barchasi, Vazifalar, Sinovlar) -->
-      <div class="col-md-7">
-        <div class="d-flex gap-2 flex-wrap">
-          <a href="{% url 'courses:homework' %}{% if current_format %}?format={{ current_format }}{% endif %}" 
-             class="btn btn-sm {% if not current_tur %}btn-orange{% else %}btn-secondary-custom text-light{% endif %}">
-            <i class="bi bi-grid-fill me-1"></i> Barchasi ({{ total_count }})
-          </a>
-          <a href="{% url 'courses:homework' %}?tur=homework{% if current_format %}&format={{ current_format }}{% endif %}" 
-             class="btn btn-sm {% if current_tur == 'homework' %}btn-orange{% else %}btn-secondary-custom text-light{% endif %}">
-            <i class="bi bi-journal-bookmark me-1"></i> Vazifalar ({{ homework_count }})
-          </a>
-          <a href="{% url 'courses:homework' %}?tur=assessment{% if current_format %}&format={{ current_format }}{% endif %}" 
-             class="btn btn-sm {% if current_tur == 'assessment' %}btn-orange{% else %}btn-secondary-custom text-light{% endif %}">
-            <i class="bi bi-award-fill me-1"></i> Sinovlar ({{ assessment_count }})
-          </a>
-        </div>
-      </div>
-
-      <!-- Qidiruv maydoni -->
-      <div class="col-md-5">
-        <form method="get" action="{% url 'courses:homework' %}" class="d-flex gap-2">
-          {% if current_tur %}<input type="hidden" name="tur" value="{{ current_tur }}">{% endif %}
-          {% if current_format %}<input type="hidden" name="format" value="{{ current_format }}">{% endif %}
-          <div class="input-group input-group-sm">
-            <input type="text" name="q" value="{{ q }}" class="form-control form-control-custom" placeholder="Vazifa yoki sinov nomi...">
-            <button class="btn btn-secondary-custom" type="submit"><i class="bi bi-search"></i></button>
-          </div>
-          {% if q or current_tur or current_format %}
-            <a href="{% url 'courses:homework' %}" class="btn btn-sm btn-outline-secondary text-light"><i class="bi bi-x-lg"></i></a>
-          {% endif %}
-        </form>
-      </div>
+  <!-- Filtr va qidiruv -->
+  <div class="filter-toolbar mb-4">
+    <div class="segmented-pills">
+      <a href="{% url 'courses:homework' %}{% if current_format %}?format={{ current_format }}{% endif %}"
+         class="seg-btn {% if not current_tur %}active{% endif %}">
+        <i class="bi bi-grid-fill"></i> Barchasi ({{ total_count }})
+      </a>
+      <a href="{% url 'courses:homework' %}?tur=homework{% if current_format %}&format={{ current_format }}{% endif %}"
+         class="seg-btn {% if current_tur == 'homework' %}active{% endif %}">
+        <i class="bi bi-journal-bookmark"></i> Vazifalar ({{ homework_count }})
+      </a>
+      <a href="{% url 'courses:homework' %}?tur=assessment{% if current_format %}&format={{ current_format }}{% endif %}"
+         class="seg-btn {% if current_tur == 'assessment' %}active{% endif %}">
+        <i class="bi bi-award-fill"></i> Sinovlar ({{ assessment_count }})
+      </a>
     </div>
+
+    <form method="get" action="{% url 'courses:homework' %}" class="d-flex gap-2 align-items-center flex-grow-1 flex-lg-grow-0" style="min-width: min(100%, 340px);" role="search">
+      {% if current_tur %}<input type="hidden" name="tur" value="{{ current_tur }}">{% endif %}
+      {% if current_format %}<input type="hidden" name="format" value="{{ current_format }}">{% endif %}
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Vazifa yoki sinov nomi..." aria-label="Qidirish">
+        <button class="btn btn-orange" type="submit">Qidirish</button>
+      </div>
+      {% if q or current_tur or current_format %}
+        <a href="{% url 'courses:homework' %}" class="btn btn-sm btn-secondary-custom btn-icon-sm" title="Tozalash" aria-label="Filtrni tozalash"><i class="bi bi-x-lg"></i></a>
+      {% endif %}
+    </form>
   </div>
 
-  <!-- Topshiriqlar Ro'yxati -->
+  <!-- Topshiriqlar ro'yxati -->
   {% if assignments %}
-  <div class="row g-3">
+  <div class="row g-3 g-lg-4">
     {% for asg in assignments %}
-    <div class="col-md-6 col-lg-4">
-      <div class="card-pysphere h-100 d-flex flex-column justify-content-between">
+    <div class="col-md-6 col-xl-4">
+      <article class="book-card">
         <div>
-          <!-- Badge-lar qatori -->
           <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
-            <div class="d-flex gap-1 align-items-center">
+            <div class="d-flex gap-1 align-items-center flex-wrap">
               {% if asg.assignment_type == 'homework' %}
-                <span class="badge-custom badge-green small">
-                  <i class="bi bi-journal-check me-1"></i> Vazifa
-                </span>
+                <span class="badge-custom badge-green"><i class="bi bi-journal-check"></i> Vazifa</span>
               {% else %}
-                <span class="badge-custom badge-orange small">
-                  <i class="bi bi-award-fill me-1"></i> Sinov
-                </span>
+                <span class="badge-custom badge-orange"><i class="bi bi-award-fill"></i> Sinov</span>
               {% endif %}
 
               {% if asg.submission_format == 'code' %}
-                <span class="badge-custom badge-blue small">
-                  <i class="bi bi-code-slash me-1"></i> Kodli amaliyot
-                </span>
+                <span class="badge-custom badge-blue"><i class="bi bi-code-slash"></i> Kodli amaliyot</span>
               {% else %}
-                <span class="badge-custom badge-dark small">
-                  <i class="bi bi-patch-question me-1"></i> Savol-javob test
-                </span>
+                <span class="badge-custom badge-dark"><i class="bi bi-patch-question"></i> Savol-javob test</span>
               {% endif %}
             </div>
-
-            <span class="badge-custom badge-orange small">+{{ asg.xp_reward }} XP</span>
+            <span class="badge-custom badge-amber">+{{ asg.xp_reward }} XP</span>
           </div>
 
-          <!-- Sarlavha -->
-          <h5 class="fw-bold text-light mb-2 fs-6">
-            <a href="{% url 'courses:assignment_detail' asg.slug %}" class="text-light text-decoration-none hover-warning">
+          <h3 class="book-card-title">
+            <a href="{% url 'courses:assignment_detail' asg.slug %}" class="text-light text-decoration-none">
               {{ asg.title }}
             </a>
-          </h5>
+          </h3>
 
-          <!-- Tavsif qisqacha -->
-          <p class="text-secondary small mb-3" style="line-height: 1.5; min-height: 40px;">
-            {{ asg.description|truncatewords:20 }}
-          </p>
+          <p class="book-card-desc mb-3">{{ asg.description|truncatewords:22 }}</p>
 
-          <!-- Bog'liq kurs va savollar soni -->
-          <div class="card-inner-box mb-3 small text-secondary d-flex justify-content-between align-items-center">
-            <span>
+          <div class="card-inner-box py-2 px-3 small text-secondary d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <span class="text-truncate">
               <i class="bi bi-layers me-1 text-info"></i>
-              {{ asg.course.title|default:asg.section.name|default:"Umumiy" }}
+              {% if asg.course %}{{ asg.course.title }}{% elif asg.section %}{{ asg.section.name }}{% else %}Umumiy{% endif %}
             </span>
-            <span>
+            <span class="text-nowrap fw-semibold">
               {% if asg.submission_format == 'code' %}
-                <i class="bi bi-terminal me-1 text-warning"></i> {{ asg.language.name|default:"Dasturlash" }}
+                <i class="bi bi-terminal me-1 text-warning"></i>{% if asg.language %}{{ asg.language.name }}{% else %}Dasturlash{% endif %}
               {% else %}
-                <i class="bi bi-check2-square me-1 text-warning"></i> {{ asg.questions_count }} ta savol
+                <i class="bi bi-check2-square me-1 text-warning"></i>{{ asg.questions_count }} ta savol
               {% endif %}
             </span>
           </div>
         </div>
 
-        <!-- Tugma va natija holati -->
-        <div class="pt-2 border-top border-secondary">
-          <div class="d-flex justify-content-between align-items-center">
-            <div>
-              {% if asg.id in user_submissions %}
-                <span class="text-success small fw-bold">
-                  <i class="bi bi-check-circle-fill me-1"></i> Topshirilgan
-                </span>
-              {% else %}
-                <span class="text-secondary small">
-                  <i class="bi bi-circle me-1"></i> Bajarilmagan
-                </span>
-              {% endif %}
-            </div>
-
-            <div>
-              <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-sm btn-orange">
-                <i class="bi bi-pencil-square me-1"></i> Bajarish
-              </a>
-            </div>
+        <div class="pt-3 mt-3 border-top d-flex justify-content-between align-items-center gap-2">
+          <div>
+            {% if asg.id in user_submissions %}
+              <span class="badge-custom badge-green"><i class="bi bi-check-circle-fill"></i> Topshirilgan</span>
+            {% elif asg.id in locked_assignment_ids %}
+              <span class="badge-custom badge-amber"><i class="bi bi-lock-fill"></i> Qulflangan</span>
+            {% else %}
+              <span class="text-muted small"><i class="bi bi-circle me-1"></i>Bajarilmagan</span>
+            {% endif %}
           </div>
+
+          {% if asg.id in locked_assignment_ids %}
+            <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-sm btn-secondary-custom text-warning">
+              <i class="bi bi-lock-fill"></i> Ko'rish
+            </a>
+          {% elif asg.id in user_submissions %}
+            <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-sm btn-secondary-custom">
+              Natija <i class="bi bi-arrow-right"></i>
+            </a>
+          {% else %}
+            <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-sm btn-orange">
+              <i class="bi bi-pencil-square"></i> Bajarish
+            </a>
+          {% endif %}
         </div>
-      </div>
+      </article>
     </div>
     {% endfor %}
   </div>
-
   {% else %}
-  <div class="card-pysphere text-center py-5">
-    <div class="fs-1 text-muted mb-2"><i class="bi bi-inbox"></i></div>
-    <h5 class="fw-bold text-light mb-1">Topshiriqlar topilmadi</h5>
-    <p class="text-muted small mb-3">Tanlangan filtrlar bo'yicha hech qanday vazifa yoki sinov mavjud emas.</p>
-    <a href="{% url 'courses:homework' %}" class="btn btn-sm btn-secondary-custom">
-      <i class="bi bi-arrow-repeat me-1"></i> Filtrlarni tozalash
+  <div class="state is-info">
+    <div class="state-ico"><i class="bi bi-inbox"></i></div>
+    <h3>Topshiriqlar topilmadi</h3>
+    <p>Tanlangan filtrlar bo'yicha hech qanday vazifa yoki sinov mavjud emas.</p>
+    <a href="{% url 'courses:homework' %}" class="btn btn-sm btn-orange">
+      <i class="bi bi-arrow-repeat"></i> Filtrlarni tozalash
     </a>
   </div>
   {% endif %}

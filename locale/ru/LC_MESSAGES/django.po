@@ -1,0 +1,160 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+
+msgid "%(n)s kun ketma-ket"
+msgstr "серия %(n)s дн."
+
+msgid "Administrator"
+msgstr "Администратор"
+
+msgid "Amaliyot"
+msgstr "Практика"
+
+msgid "Asosiy bo‘limlar"
+msgstr "Основные разделы"
+
+msgid "Asosiy menyu"
+msgstr "Главное меню"
+
+msgid "Asosiy qismga o'tish"
+msgstr "Перейти к содержимому"
+
+msgid "Bosh sahifa"
+msgstr "Главная"
+
+msgid "Bosh sahifaga qaytish"
+msgstr "На главную"
+
+msgid "Boshqaruv"
+msgstr "Управление"
+
+msgid "Boshqaruv markazi"
+msgstr "Панель управления"
+
+msgid "Bu sahifaga kirish ruxsati yo‘q"
+msgstr "У вас нет доступа к этой странице"
+
+msgid "Chiqish"
+msgstr "Выйти"
+
+msgid "Faollar reytingi"
+msgstr "Рейтинг"
+
+msgid "Hamjamiyat"
+msgstr "Сообщество"
+
+msgid "Hech narsa topilmadi"
+msgstr "Ничего не найдено"
+
+msgid "Kirish"
+msgstr "Войти"
+
+msgid "Kitob, mashq yoki vazifa qidirish…"
+msgstr "Поиск книг, задач и заданий…"
+
+msgid "Kitoblar"
+msgstr "Книги"
+
+msgid "Kod izolyatsiyalangan muhitda bajariladi"
+msgstr "Код выполняется в изолированной среде"
+
+msgid "Lab"
+msgstr "Лаб."
+
+msgid "Lab mashqlari"
+msgstr "Лабораторные задачи"
+
+msgid "Laboratoriya"
+msgstr "Лаборатория"
+
+msgid "Manzil noto‘g‘ri yozilgan yoki sahifa o‘chirilgan bo‘lishi mumkin."
+msgstr "Возможно, адрес набран с ошибкой или страница удалена."
+
+msgid "Mashq javoblari"
+msgstr "Ответы на упражнения"
+
+msgid "Mashqlar"
+msgstr "Упражнения"
+
+msgid "Menyu"
+msgstr "Меню"
+
+msgid "Menyuni yig‘ish"
+msgstr "Свернуть меню"
+
+msgid "Natijalarim"
+msgstr "Мои результаты"
+
+msgid "O'qish"
+msgstr "Обучение"
+
+msgid "O'quv yo'llari"
+msgstr "Учебные треки"
+
+msgid "O'quvchi sinov rejimi"
+msgstr "Режим ученика"
+
+msgid "O'quvchi sinov rejimi: natijalar reyting va baholashga yozilmaydi."
+msgstr "Режим ученика: результаты не попадают в рейтинг и оценки."
+
+msgid "Profil"
+msgstr "Профиль"
+
+msgid "Qidiruv"
+msgstr "Поиск"
+
+msgid "Rejimdan chiqish"
+msgstr "Выйти из режима"
+
+msgid "Reyting"
+msgstr "Рейтинг"
+
+msgid "Ro'yxat"
+msgstr "Список"
+
+msgid "Ro'yxatdan o'tish"
+msgstr "Регистрация"
+
+msgid "Ruxsat yo‘q"
+msgstr "Доступ запрещён"
+
+msgid "Sahifa boshqa rol uchun mo‘ljallangan yoki tizimga boshqa hisob bilan kirgansiz."
+msgstr "Страница предназначена для другой роли, или вы вошли под другой учётной записью."
+
+msgid "Sahifa topilmadi"
+msgstr "Страница не найдена"
+
+msgid "Sozlamalar"
+msgstr "Настройки"
+
+msgid "Statistika"
+msgstr "Статистика"
+
+msgid "Terminal"
+msgstr "Терминал"
+
+msgid "Til"
+msgstr "Язык"
+
+msgid "Topshiriqlar"
+msgstr "Сданные работы"
+
+msgid "Vazifalar"
+msgstr "Задания"
+
+msgid "Vazifalar va testlar"
+msgstr "Задания и тесты"
+
+msgid "Yo'llar"
+msgstr "Треки"
+
+msgid "Yopish"
+msgstr "Закрыть"
+
+msgid "Yorug‘ / qorong‘i mavzu"
+msgstr "Светлая / тёмная тема"
+
+msgid "Yuklanmoqda…"
+msgstr "Загрузка…"

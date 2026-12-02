@@ -1,4 +1,4 @@
-# PySphere Universitet — Masofaviy Ta'lim Platformasi
+# KodMakon — Universitet dasturlash va masofaviy ta'lim platformasi
 
 Ushbu platforma universitet masofaviy ta'lim jarayonini avtomatlashtirish, ochiq kitoblar katalogi, izolyatsiyalangan laboratoriya (Python, C++, SQL, Java), mustaqil uy vazifalari va sinovlar hamda chuqur admin monitoringini ta'minlash uchun ishlab chiqilgan.
 

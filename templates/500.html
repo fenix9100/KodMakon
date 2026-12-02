@@ -1,0 +1,24 @@
+{% load static %}<!DOCTYPE html>
+<html lang="uz" data-theme="dark" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>500 — {% firstof site_name "KodMakon" %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261202-v6">
+  <link rel="stylesheet" href="{% static 'css/shell.css' %}?v=20261202-v6">
+  <script>try{var t=localStorage.getItem('km-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}}catch(e){}</script>
+</head>
+<body style="display:grid;place-items:center;min-height:100vh;padding:16px">
+  <div style="max-width:520px;width:100%">
+    <div class="state is-error" role="alert">
+      <div class="state-code">500</div>
+      <div class="state-ico"><i class="bi bi-exclamation-octagon"></i></div>
+      <h1>Serverda xatolik yuz berdi</h1>
+      <p>Kutilmagan texnik nosozlik kuzatildi. Iltimos, birozdan keyin sahifani yangilab qayta urinib ko'ring.</p>
+      <a href="/" class="btn btn-orange"><i class="bi bi-house-door"></i> Bosh sahifaga qaytish</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KodMakon — To'liq foydalanish va serverga joylash qo'llanmasi</title>
+<style>
+  :root {
+    --bg: #0b0f19; --card: #131b2e; --card2: #0e1525; --line: #24304a; --text: #e2e8f0; --muted: #94a3b8;
+    --accent: #f97316; --accent2: #fb923c; --ok: #4ade80; --warn: #fbbf24; --err: #f87171; --info: #60a5fa;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f8fafc; --card: #ffffff; --card2: #f1f5f9; --line: #e2e8f0; --text: #0f172a; --muted: #475569; --accent: #c2410c; --accent2: #ea580c; --ok: #15803d; --warn: #a16207; --err: #b91c1c; --info: #1d4ed8; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 16px 40px; border-right: 1px solid var(--line); }
+  nav.toc .brand { font-weight: 800; font-size: 18px; margin-bottom: 4px; }
+  nav.toc .brand span { color: var(--accent); }
+  nav.toc .sub { color: var(--muted); font-size: 12px; margin-bottom: 18px; }
+  nav.toc input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--text); margin-bottom: 14px; font: inherit; font-size: 13px; }
+  nav.toc h4 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+  nav.toc a { display: block; color: var(--text); text-decoration: none; font-size: 13.5px; padding: 3px 8px; border-radius: 6px; }
+  nav.toc a:hover, nav.toc a.active { background: var(--card); color: var(--accent2); }
+  main { padding: 32px 40px 80px; min-width: 0; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 23px; margin: 56px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h2 .num { color: var(--accent); margin-right: 6px; }
+  h3 { font-size: 17.5px; margin: 30px 0 8px; }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); font-size: 16px; max-width: 760px; }
+  a { color: var(--info); }
+  code, kbd { font-family: var(--mono); font-size: .9em; background: var(--card2); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+  pre { font-family: var(--mono); font-size: 13px; background: #05070d; color: #e5e7eb; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow: auto; line-height: 1.5; position: relative; }
+  pre .c { color: #64748b; }
+  pre button.copy { position: absolute; top: 8px; right: 8px; font: 12px system-ui; padding: 3px 8px; border-radius: 6px; border: 1px solid #334155; background: #111827; color: #cbd5e1; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; background: var(--card); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { background: var(--card2); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  .note, .warn, .danger, .ok { border-left: 4px solid; padding: 10px 14px; border-radius: 8px; margin: 12px 0; background: var(--card); }
+  .note { border-color: var(--info); } .warn { border-color: var(--warn); } .danger { border-color: var(--err); } .ok { border-color: var(--ok); }
+  .note b:first-child, .warn b:first-child, .danger b:first-child, .ok b:first-child { display: block; margin-bottom: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 12px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); color: var(--accent2); margin-right: 4px; }
+  .req { color: var(--err); font-weight: 700; }
+  ol.steps { counter-reset: s; list-style: none; padding-left: 0; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 12px 0; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13px; }
+  .checklist li { list-style: none; margin: 4px 0; }
+  .checklist li::before { content: "☐ "; color: var(--accent); }
+  footer { color: var(--muted); font-size: 13px; margin-top: 60px; border-top: 1px solid var(--line); padding-top: 14px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 20px 16px 60px; }
+  }
+  @media print { nav.toc { display: none; } .layout { display: block; } pre button.copy { display: none; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" id="toc">
+  <div class="brand">Kod<span>Makon</span> qo'llanma</div>
+  <div class="sub">Talaba, o'qituvchi (admin) va server uchun</div>
+  <input type="search" id="tocSearch" placeholder="Bo'limni qidirish..." aria-label="Bo'limni qidirish">
+  <h4>Umumiy</h4>
+  <a href="#kirish">1. Platforma haqida</a>
+  <a href="#rollar">2. Rollar va huquqlar</a>
+  <h4>Talaba</h4>
+  <a href="#royxat">3. Ro'yxatdan o'tish va kirish</a>
+  <a href="#kabinet">4. Kabinet va profil</a>
+  <a href="#kitoblar">5. Kitoblar va o'qish</a>
+  <a href="#yollar">6. O'quv yo'llari</a>
+  <a href="#lab">7. Laboratoriya</a>
+  <a href="#vazifa">8. Vazifalar va sinovlar</a>
+  <a href="#mashq">9. Mashqlar</a>
+  <a href="#terminal">10. Terminal</a>
+  <a href="#xp">11. XP, nishonlar, reyting</a>
+  <h4>Admin</h4>
+  <a href="#panel">12. Boshqaruv paneli</a>
+  <a href="#a-kitob">13. Kitob qo'shish</a>
+  <a href="#a-bob">14. Bob qo'shish</a>
+  <a href="#a-material">15. Material qo'shish</a>
+  <a href="#a-yol">16. O'quv yo'li</a>
+  <a href="#a-lab">17. Laboratoriya mashqi</a>
+  <a href="#a-formatlar">18. Mashq formatlari</a>
+  <a href="#a-testlar">19. Test keyslar</a>
+  <a href="#a-vazifa">20. Vazifa va sinov</a>
+  <a href="#a-nashr">21. Nashr qilish</a>
+  <a href="#a-baholash">22. Baholash va nazorat</a>
+  <h4>Server</h4>
+  <a href="#lokal">23. Kompyuterda ishga tushirish</a>
+  <a href="#server">24. Serverga joylash</a>
+  <a href="#env">25. .env sozlamalari</a>
+  <a href="#yangilash">26. Yangilash va zaxira</a>
+  <a href="#xavfsizlik">27. Xavfsizlik ro'yxati</a>
+  <a href="#muammo">28. Muammolar va yechimlar</a>
+</nav>
+
+<main>
+<h1>KodMakon — to'liq qo'llanma</h1>
+<p class="lead">Bu hujjatda saytning har bir bo'limi, har bir kiritish maydoniga nima yozilishi va u nima uchun kerakligi, hamda saytni haqiqiy serverga joylash qadamlari qisqa va aniq yozilgan.</p>
+
+<!-- ============================ UMUMIY ============================ -->
+<h2 id="kirish"><span class="num">1.</span>Platforma haqida</h2>
+<p>KodMakon — universitet uchun masofaviy ta'lim platformasi. Asosiy qismlar:</p>
+<div class="grid">
+  <div class="card"><h4>📚 Kitoblar</h4><p>Boblar (nazariya) va materiallar (PDF, video, taqdimot). O'qish vaqti va skroll kuzatiladi.</p></div>
+  <div class="card"><h4>🧪 Laboratoriya</h4><p>Avtomatik tekshiriladigan masalalar: 7 format, 6 til (Python, C++, Java, Go, JavaScript, SQL).</p></div>
+  <div class="card"><h4>📝 Vazifa va sinov</h4><p>Kodli yoki test ko'rinishidagi topshiriqlar: urinishlar soni, taymer, o'tish bali.</p></div>
+  <div class="card"><h4>✍️ Mashqlar</h4><p>Bob oxiridagi amaliy topshiriqqa erkin javob; o'qituvchi izoh bilan baholaydi.</p></div>
+  <div class="card"><h4>💻 Terminal</h4><p>Istalgan tilda kodni erkin ishga tushirish joyi. Baholanmaydi.</p></div>
+  <div class="card"><h4>🏆 Faollar</h4><p>XP, 13 ta nishon, ketma-ket kunlar (streak), haftalik/oylik reyting.</p></div>
+</div>
+<table>
+  <tr><th>Til</th><th>Serverdagi versiya</th><th>Izoh</th></tr>
+  <tr><td>Python</td><td>3.13 (CPython 3.13.15)</td><td>Asosiy til; funksiya rejimi va «Test yozing» formati faqat Pythonda.</td></tr>
+  <tr><td>C++</td><td>C++23, GCC 16.2</td><td><code>-std=c++23 -O2</code>. Faqat standart kutubxonalar (<code>bits/stdc++.h</code> mumkin).</td></tr>
+  <tr><td>Java</td><td>Java 21 LTS (OpenJDK)</td><td>Sinf nomi <code>public class Solution</code> bo'lishi shart. 21-versiya atayin: undan yangilarida JVM himoyasi (Security Manager) olib tashlangan.</td></tr>
+  <tr><td>Go</td><td>1.27</td><td>Faqat ruxsat etilgan paketlar (fmt, strings, sort, math, bufio...).</td></tr>
+  <tr><td>JavaScript</td><td>Node.js 24</td><td>Kirish: <code>require('fs').readFileSync(0,'utf8')</code>.</td></tr>
+  <tr><td>SQL</td><td>SQLite 3.50</td><td>Namunaviy baza: <code>students, teachers, courses, enrollments</code>.</td></tr>
+</table>
+
+<h2 id="rollar"><span class="num">2.</span>Rollar va huquqlar</h2>
+<table>
+  <tr><th>Rol</th><th>Nima qila oladi</th></tr>
+  <tr><td>Mehmon</td><td>Katalog, ochiq (bepul) kitob va boblarni ko'radi. Kod yubora olmaydi.</td></tr>
+  <tr><td>Talaba</td><td>O'qiydi, lab va vazifalarni topshiradi, XP yig'adi, terminaldan foydalanadi.</td></tr>
+  <tr><td>Admin (o'qituvchi)</td><td>«Boshqaruv» paneli: kontent qo'shadi, nashr qiladi, baholaydi, statistikani ko'radi. Admin XP olmaydi va reytingda ko'rinmaydi.</td></tr>
+</table>
+<p>Yangi admin yaratish (serverda): <code>python manage.py createsuperuser</code>.</p>
+<div class="note"><b>Telefonda va mavzular</b>Telefonda pastda doimiy menyu paneli bor: <b>Kitoblar · Lab · Vazifalar · Kabinet · Menyu</b>. «Menyu» tugmasi qolgan bo'limlarni (O'quv yo'llari, Mashqlar, Terminal, Faollar, Qidiruv, Sozlamalar) ochadi. Laboratoriyada yuqorida «Masala / Kod / Natija» tez o'tish paneli, terminalda pastki o'ngda suzuvchi ▶ tugmasi bor. Yuqoridagi 🌙/☀️ tugmasi yorug' va qorong'i mavzuni almashtiradi (tanlov eslab qolinadi; birinchi kirishda qurilma sozlamasi olinadi).</div>
+
+<!-- ============================ TALABA ============================ -->
+<h2 id="royxat"><span class="num">3.</span>Ro'yxatdan o'tish va kirish</h2>
+<table>
+  <tr><th>Maydon</th><th>Nima yoziladi</th><th>Nima uchun</th></tr>
+  <tr><td>Ism va familiya <span class="req">*</span></td><td>To'liq ism: <code>Akmal Karimov</code></td><td>Reyting va baholashda ko'rinadi.</td></tr>
+  <tr><td>Telefon raqami <span class="req">*</span></td><td><code>+998901234567</code></td><td>Login sifatida ishlatiladi; keyin o'zgartirib bo'lmaydi.</td></tr>
+  <tr><td>Parol <span class="req">*</span></td><td>Kamida 6 ta belgi (yaxshisi 10+, harf va raqam)</td><td>Kirish uchun.</td></tr>
+  <tr><td>Parolni tasdiqlang <span class="req">*</span></td><td>Xuddi o'sha parol</td><td>Xato yozilmaganini tekshirish.</td></tr>
+</table>
+<div class="note"><b>Himoya</b>Ko'p marta noto'g'ri parol kiritilsa, kirish vaqtincha bloklanadi (10 daqiqada 8 urinish). Bir akkauntdan bir vaqtda ko'pi bilan 2 ta qurilmada ishlash mumkin — ortig'i avtomatik chiqariladi.</div>
+
+<h2 id="kabinet"><span class="num">4.</span>Kabinet va profil</h2>
+<p><b>Kabinet</b> — XP, darajangiz, streak, nishonlar, so'nggi faollik va o'qish progressi.</p>
+<table>
+  <tr><th>Profil maydoni</th><th>Nima yoziladi</th><th>Nima uchun</th></tr>
+  <tr><td>F.I.SH</td><td>Ism-familiya</td><td>Barcha sahifalarda ko'rinadigan ism.</td></tr>
+  <tr><td>Telefon</td><td>— (o'zgarmaydi)</td><td>Login.</td></tr>
+  <tr><td>Telegram</td><td><code>username</code> (@ siz)</td><td>O'qituvchi bog'lanishi uchun, ixtiyoriy.</td></tr>
+  <tr><td>Profil surati</td><td>jpg, jpeg, png, webp; 2 MB gacha</td><td>Avatar.</td></tr>
+  <tr><td>Faollar jadvalida ko'rsatma</td><td>Belgilash</td><td>Ismingiz reytingda yashiriladi.</td></tr>
+  <tr><td>Joriy / yangi parol</td><td>Eski parol va yangi parol (2 marta)</td><td>Parol almashganda boshqa qurilmalardagi sessiyalar yopiladi.</td></tr>
+</table>
+
+<h2 id="kitoblar"><span class="num">5.</span>Kitoblar va o'qish</h2>
+<ol class="steps">
+  <li><b>Kitoblar</b> menyusidan kitobni tanlang → bobni oching.</li>
+  <li>Bob <b>o'qilgan</b> deb hisoblanishi uchun oxirigacha skroll qiling va sahifada yetarli vaqt bo'ling (bob hajmiga qarab 15 soniyadan 3 daqiqagacha). Sahifa boshqa oynada fonda turgan bo'lsa vaqt hisoblanmaydi.</li>
+  <li>Materiallar (PDF, video, taqdimot) ham turiga qarab minimal vaqt ochiq turgandan keyin bajarilgan bo'ladi.</li>
+  <li>Bob oxiridagi <b>«Javobimni yozish»</b> tugmasi «Mashqlar» bo'limiga olib boradi.</li>
+</ol>
+
+<h2 id="yollar"><span class="num">6.</span>O'quv yo'llari</h2>
+<p>O'quv yo'li — kitob, material, laboratoriya va vazifalarning tartiblangan ro'yxati. Agar o'qituvchi «ketma-ket» rejimni yoqqan bo'lsa, majburiy kitob va materiallar tugatilmaguncha shu yo'ldagi laboratoriya va vazifalar <b>qulflangan</b> bo'ladi (sababi sahifada yoziladi).</p>
+
+<h2 id="lab"><span class="num">7.</span>Laboratoriya</h2>
+<p>Ro'yxatda til, mavzu, qiyinlik va format bo'yicha filtr bor. Masala sahifasi: chapda shart, o'ngda kod muharriri.</p>
+<table>
+  <tr><th>Tugma / maydon</th><th>Vazifasi</th></tr>
+  <tr><td>Yuritish</td><td>Kodni <b>ochiq</b> testlarda yoki o'zingiz yozgan kirishda ishlatadi. Urinish hisoblanmaydi, XP berilmaydi.</td></tr>
+  <tr><td>O'z kirishim</td><td>Kodni ixtiyoriy stdin bilan sinash.</td></tr>
+  <tr><td>Yuborish</td><td>Barcha (yashirin ham) testlarda tekshiradi. Hammasi o'tsa — masala yechildi, XP beriladi (bir marta).</td></tr>
+  <tr><td>Maslahat</td><td>O'qituvchi yozgan 1–2 ta yo'naltiruvchi maslahat.</td></tr>
+  <tr><td>Yechimni ko'rish</td><td>3 ta urinishdan keyin ochiladi. Yechimni ko'rgandan keyin masalani yechsangiz <b>XP berilmaydi</b>.</td></tr>
+</table>
+<div class="note"><b>Avtomatik saqlash</b>Yozgan kodingiz brauzerda saqlanadi — sahifani yopib qaytsangiz ham yo'qolmaydi.</div>
+<p>Yashirin testlarda faqat o'tdi/o'tmadi ko'rinadi — javobni «yodlab» o'tishning oldi olingan. Kod hech qachon «taxminan» tekshirilmaydi: kompilyator yo'q bo'lsa natija «ijro muhiti yo'q» bo'ladi va urinish hisoblanmaydi.</p>
+
+<h2 id="vazifa"><span class="num">8.</span>Vazifalar va sinovlar</h2>
+<table>
+  <tr><th>Holat / cheklov</th><th>Ma'nosi</th></tr>
+  <tr><td>Topshirish yopiq</td><td>O'qituvchi topshiriqni yopgan bo'lsa, ko'rish mumkin, lekin topshirib bo'lmaydi.</td></tr>
+  <tr><td>Urinishlar soni</td><td>Belgilangan bo'lsa, undan ortiq topshirib bo'lmaydi. Eng yaxshi natija hisoblanadi.</td></tr>
+  <tr><td>Taymer</td><td>Vaqtli sinovda «Boshlash» bosilganda taymer ishga tushadi. Vaqt tugagach yuborilgan javob 0 ball oladi (30 soniya imtiyoz bor). Sahifani yangilash taymerni to'xtatmaydi.</td></tr>
+  <tr><td>O'tish bali</td><td>Testli sinovda shu foizdan yuqori natija «o'tdi» hisoblanadi.</td></tr>
+  <tr><td>To'g'ri javoblar</td><td>Sinovdan o'tganingizda yoki urinishlar tugaganda ko'rsatiladi — birinchi urinishdan keyinoq emas.</td></tr>
+  <tr><td>Qo'lda baholash</td><td>Testi yo'q kodli vazifani o'qituvchi tekshiradi; natija «Natijalarim»da chiqadi.</td></tr>
+</table>
+
+<h2 id="mashq"><span class="num">9.</span>Mashqlar</h2>
+<p>Bob oxiridagi amaliy topshiriqlar ro'yxati. Javobingizni (matn yoki kod) yozing → o'qituvchi «Tekshirildi» yoki «Qayta ishlash kerak» deb izoh qoldiradi. Qayta ishlash so'ralsa, javobni tahrirlab qayta yuborasiz.</p>
+
+<h2 id="terminal"><span class="num">10.</span>Terminal</h2>
+<table>
+  <tr><th>Element</th><th>Vazifasi</th></tr>
+  <tr><td>Til tanlash</td><td>Python 3.13, Node.js 24, Go 1.27, C++23 (GCC 16), Java 21, SQLite. Har bir til uchun kod alohida saqlanadi.</td></tr>
+  <tr><td>Kod maydoni</td><td>Dastur kodi. 30 000 belgigacha.</td></tr>
+  <tr><td>Kirish (stdin)</td><td><code>input()</code>, <code>cin</code>, <code>Scanner</code> o'qiydigan qiymatlar — har birini yangi qatorga yozing. Dastur ishga tushishidan oldin beriladi.</td></tr>
+  <tr><td>Ishga tushirish</td><td>Yoki <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. Natija, xatolar va vaqt terminal oynasida chiqadi.</td></tr>
+  <tr><td>Namuna / Yuklab olish</td><td>Namunaviy kodni qo'yish / kodni faylga saqlash.</td></tr>
+</table>
+<div class="warn"><b>Cheklovlar</b>Vaqt 4 soniya, xotira 128 MB, tarmoq, fayl tizimi va tizim buyruqlari yopiq. Bu server shell'i emas — kodni xavfsiz sinash joyi. Interaktiv emas: dastur ishlayotganda qiymat kiritib bo'lmaydi.</div>
+
+<h2 id="xp"><span class="num">11.</span>XP, nishonlar, reyting</h2>
+<ul>
+  <li><b>XP</b> — lab masalasi (birinchi to'g'ri yechim) va vazifa/sinovdan birinchi marta o'tish uchun beriladi. Bir ish uchun ikki marta berilmaydi.</li>
+  <li><b>Streak</b> — har kuni saytda faol bo'lsangiz oshadi, bir kun o'tkazib yuborsangiz qaytadan 1 dan boshlanadi.</li>
+  <li><b>Faollar jadvali</b> — hafta, oy va umumiy bo'yicha. Haftalik reyting faqat shu haftada yig'ilgan XP bo'yicha.</li>
+  <li><b>Nishonlar</b> — 13 ta: birinchi bob, 10 bob, butun kitob, 3/7/30 kun ketma-ket, birinchi/10/50 masala, uy vazifasi, a'lochi, 10 mashq, 10 soat o'qish — shartlar bajarilganda avtomatik beriladi.</li>
+</ul>
+
+<!-- ============================ ADMIN ============================ -->
+<h2 id="panel"><span class="num">12.</span>Boshqaruv paneli</h2>
+<p>Admin sifatida kirgach yuqori menyuda <b>Boshqaruv</b> paydo bo'ladi (<code>/boshqaruv/</code>). Kontentni tavsiya etilgan tartibda qo'shing:</p>
+<ol class="steps">
+  <li><b>Kitob</b> yarating (bo'lim, til).</li>
+  <li>Kitobga <b>boblar</b> va <b>materiallar</b> qo'shing.</li>
+  <li><b>Laboratoriya mashqlari</b> va <b>vazifalar</b> qo'shing (kerak bo'lsa kitob/bobga bog'lang).</li>
+  <li>Hammasini <b>O'quv yo'li</b>ga tartib bilan joylang.</li>
+  <li>Har birini <b>Nashr qiling</b> — qoralama talabalarga ko'rinmaydi.</li>
+  <li><b>Sinov rejimi</b>da sahifalarni talaba ko'zi bilan tekshiring.</li>
+</ol>
+<div class="note"><b>Slug nima?</b>Sahifa manzilidagi qisqa nom: <code>/lab/ikki-son-yigindisi/</code>. Bo'sh qoldirsangiz sarlavhadan avtomatik yaratiladi. Faqat lotin harf, raqam va <code>-</code>. Nashrdan keyin o'zgartirmang — eski havolalar ishlamay qoladi.</div>
+
+<h2 id="a-kitob"><span class="num">13.</span>Kitob qo'shish</h2>
+<p><code>Boshqaruv → Kitoblar → Yangi kitob</code></p>
+<table>
+  <tr><th>Maydon</th><th>Nima yoziladi</th><th>Nima uchun</th></tr>
+  <tr><td>Kitob sarlavhasi <span class="req">*</span></td><td><code>Python asoslari</code></td><td>Katalogda ko'rinadigan nom.</td></tr>
+  <tr><td>Slug</td><td><code>python-asoslari</code> yoki bo'sh</td><td>Kitob manzili.</td></tr>
+  <tr><td>Yo'nalish / Bo'lim <span class="req">*</span></td><td>Ro'yxatdan tanlang</td><td>Katalogdagi guruhlash.</td></tr>
+  <tr><td>Dasturlash tili</td><td>Python, C++...</td><td>Til bo'yicha filtr va o'quv yo'llari uchun.</td></tr>
+  <tr><td>Muallif(lar)</td><td><code>A. Karimov</code></td><td>Mualliflik huquqini ko'rsatish.</td></tr>
+  <tr><td>Ochiq litsenziya</td><td><code>CC BY-SA 4.0</code></td><td>Boshqa manbadan olingan bo'lsa, litsenziya majburiy ko'rsatiladi.</td></tr>
+  <tr><td>Rasmiy manba havolasi</td><td><code>https://...</code></td><td>Asl manbaga havola.</td></tr>
+  <tr><td>Kitob tavsifi</td><td>2–3 gap</td><td>Katalog kartasida ko'rinadi.</td></tr>
+  <tr><td>Nashr holati <span class="req">*</span></td><td>Qoralama / Nashr qilingan / Arxiv</td><td>Faqat «Nashr qilingan» talabalarga ko'rinadi.</td></tr>
+  <tr><td>Yorliq</td><td><code>Yangi</code>, <code>Asosiy</code></td><td>Kartadagi kichik belgi.</td></tr>
+  <tr><td>Hamma uchun ochiq</td><td>Belgilash</td><td>Ro'yxatdan o'tmaganlar ham o'qiy oladi.</td></tr>
+  <tr><td>Kitob fayli</td><td>Bir yoki bir nechta fayl: PDF, PowerPoint (.pptx), Word (.docx), HTML, Markdown/TXT, video, ZIP va boshqalar. Sudrab tashlash mumkin.</td><td>Turi <b>avtomatik</b> aniqlanadi (fayl ichidagi imzo bo'yicha — nomi noto'g'ri bo'lsa ham). Har bir fayl kitobning materiali bo'ladi va talabaga brauzerda ochiladi: PDF sahifalab (telefonda ham), slaydlar rasmlari bilan suriladigan ko'rinishda, Word va HTML sahifa sifatida. Bitta fayl yuklansa, material nomi kitob nomi bo'ladi.</td></tr>
+</table>
+<div class="note"><b>Fayl tekshiruvi</b>Nomi .pdf bo'lib ichi PDF bo'lmagan («soxta») fayl, dastur fayllari (.exe, .bat...) va .svg rad etiladi — sababi xabarda yoziladi. Eski .ppt/.doc formatlari faqat yuklab olinadi (brauzerda ko'rsatib bo'lmaydi) — PowerPoint/Word'da «Saqlash → .pptx/.docx» qiling.</div>
+
+<h2 id="a-bob"><span class="num">14.</span>Bob qo'shish</h2>
+<p><code>Kitoblar → [kitob] → Boblar → Yangi bob</code></p>
+<table>
+  <tr><th>Maydon</th><th>Nima yoziladi</th><th>Nima uchun</th></tr>
+  <tr><td>Bob raqami <span class="req">*</span></td><td><code>1</code>, <code>2</code>...</td><td>«1-bob» ko'rinishida chiqadi.</td></tr>
+  <tr><td>Bob nomi <span class="req">*</span></td><td><code>O'zgaruvchilar</code></td><td>Sarlavha.</td></tr>
+  <tr><td>Tartib raqami</td><td>Butun son</td><td>Kitob ichidagi ketma-ketlik.</td></tr>
+  <tr><td>Bob matni <span class="req">*</span></td><td>Markdown yoki HTML. Kod uchun <code>```python ... ```</code></td><td>Nazariy qism. Xavfli HTML (script) avtomatik tozalanadi. So'zlar soni o'qish vaqtini belgilaydi.</td></tr>
+  <tr><td>Xulosa jadvali</td><td>Markdown jadval yoki ro'yxat</td><td>Bob oxiridagi qisqa takrorlash.</td></tr>
+  <tr><td>Talaba ishi</td><td>Amaliy topshiriq sharti</td><td>To'ldirilsa, bob «Mashqlar» bo'limiga chiqadi va talaba javob yuboradi.</td></tr>
+  <tr><td>Nashr holati <span class="req">*</span></td><td>Qoralama / Nashr</td><td>Kitob ham nashr qilingan bo'lishi kerak.</td></tr>
+  <tr><td>Bepul ko'rish</td><td>Belgilash</td><td>Mehmonlar ham o'qiy oladi.</td></tr>
+</table>
+
+<h2 id="a-material"><span class="num">15.</span>Material qo'shish</h2>
+<p>Ko'p faylni tez yuklash uchun: <code>Kitoblar → [kitob] → Materiallar</code> sahifasining tepasidagi «Tez yuklash» zonasiga fayllarni tashlang. Bitta material uchun formada «Turi» maydoni standart holatda <b>«Avtomatik aniqlash»</b>; sarlavhani bo'sh qoldirsangiz fayl nomidan olinadi.</p>
+<table>
+  <tr><th>Maydon</th><th>Nima yoziladi</th><th>Nima uchun</th></tr>
+  <tr><td>Material sarlavhasi <span class="req">*</span></td><td><code>1-ma'ruza taqdimoti</code></td><td>Ro'yxatdagi nom.</td></tr>
+  <tr><td>Material turi <span class="req">*</span></td><td>PDF, Word, PowerPoint, HTML, Video, Matn, Boshqa</td><td>Qanday ko'rsatilishini belgilaydi.</td></tr>
+  <tr><td>Fayl</td><td>Turiga mos fayl (.pdf, .docx, .pptx, .html, .mp4/.webm...)</td><td>Kengaytma va hajm tekshiriladi.</td></tr>
+  <tr><td>Tashqi havola</td><td>YouTube/Vimeo havolasi</td><td>Videoni serverga yuklamasdan joylash.</td></tr>
+  <tr><td>Matn / HTML</td><td>Ichki matn</td><td>Fayl o'rniga sahifaning o'zida.</td></tr>
+  <tr><td>Tartib raqami / Holat</td><td>Son / Qoralama-Nashr</td><td>Tartib va ko'rinish.</td></tr>
+</table>
+<div class="warn"><b>HTML materiallar</b>Alohida, cheklangan (sandbox) oynada ochiladi — ular sayt sessiyasiga kira olmaydi. Faqat ishonchli HTML yuklang.</div>
+
+<h2 id="a-yol"><span class="num">16.</span>O'quv yo'li</h2>
+<p>O'quv yo'li — talabaga «nimadan boshlash kerak» degan savolga javob: kitob, material, laboratoriya va vazifalarning tartiblangan ketma-ketligi. Talaba yo'lni ochganda xarita (timeline) ko'radi: bajarilgan qadamlar ✓, keyingi qadam ajratilgan va «Davom etish» tugmasi, qulflangan qadamlar sababi bilan.</p>
+<ol class="steps">
+  <li><code>Boshqaruv → O'quv yo'llari → Yangi</code>. Chapda: <b>nomi</b>, <b>kim uchun va nima beradi</b>, til, holat.</li>
+  <li>O'ngdagi «Qadam qo'shish» oynasida turini tanlang (Kitoblar / Materiallar / Lab / Vazifalar), qidiring va <b>Qo'shish</b> bosing. Kitob qo'shilganda unga biriktirilgan lab va vazifalar ham avtomatik qo'shiladi (belgini olib tashlasangiz — yo'q).</li>
+  <li>«Yo'l qadamlari» ro'yxatida ⠿ tutqichdan sudrab (telefonda barmoq bilan) yoki ↑↓ tugmalari bilan tartiblang. «Majburiy» belgisini olib tashlasangiz qadam ixtiyoriy bo'ladi. ✕ — ro'yxatdan olib tashlash.</li>
+  <li><b>Saqlash</b> — hammasi bir martada saqlanadi (har bir qadam uchun alohida saqlash shart emas).</li>
+</ol>
+<table>
+  <tr><th>Sozlama</th><th>Ta'siri</th></tr>
+  <tr><td>Qat'iy ketma-ket</td><td>Yoqilsa: oldingi majburiy qadam tugamaguncha keyingisi ochilmaydi. O'chiq bo'lsa: kitob/materiallar istalgan tartibda, lab va vazifalar esa barcha majburiy o'qishlar tugagach ochiladi.</td></tr>
+  <tr><td>Majburiy / ixtiyoriy</td><td>Ixtiyoriy qadam qulflashga ta'sir qilmaydi, lekin foizga kiradi.</td></tr>
+</table>
+
+<h2 id="a-lab"><span class="num">17.</span>Laboratoriya mashqi qo'shish</h2>
+<p><code>Boshqaruv → Laboratoriya → Yangi mashq</code>. Forma format tanlanganda faqat kerakli maydonlarni ko'rsatadi.</p>
+<table>
+  <tr><th>Maydon</th><th>Nima yoziladi</th><th>Nima uchun</th></tr>
+  <tr><td>Masala nomi <span class="req">*</span></td><td><code>Ikki son yig'indisi</code></td><td>Ro'yxatdagi nom.</td></tr>
+  <tr><td>Dasturlash tili <span class="req">*</span></td><td>Python 3.13 / C++23 / Java 21 / Go / JS / SQL</td><td>Qaysi kompilyatorda tekshirilishi.</td></tr>
+  <tr><td>Masala formati <span class="req">*</span></td><td>7 formatdan biri (<a href="#a-formatlar">18-bo'lim</a>)</td><td>Talaba nima qilishini belgilaydi.</td></tr>
+  <tr><td>Qiyinlik</td><td>Oson / O'rta / Qiyin</td><td>Filtr va belgi.</td></tr>
+  <tr><td>Mavzu</td><td><code>Sikllar</code>, <code>Satrlar</code></td><td>Talabalar mavzu bo'yicha filtrlaydi. Bir xil yozing.</td></tr>
+  <tr><td>XP</td><td>Odatda 10–50</td><td>Birinchi to'g'ri yechim uchun mukofot.</td></tr>
+  <tr><td>Bo'lim / Bog'liq bob</td><td>Tanlang (ixtiyoriy)</td><td>Bob sahifasidan masalaga havola; o'quv yo'li qulfi uchun.</td></tr>
+  <tr><td>Tartib</td><td>Son</td><td>Ro'yxatdagi o'rni.</td></tr>
+  <tr><td>Masala sharti <span class="req">*</span></td><td>Shart, <b>Kirish</b> formati, <b>Chiqish</b> formati, misol</td><td>Talaba nimani o'qib, nimani chiqarishini aniq bilishi kerak.</td></tr>
+  <tr><td>Boshlang'ich kod</td><td>Shablon (yechim emas!)</td><td>Muharrirda ochiladi. «Xatoni top»da — xatoli kod, «Bo'shliqni to'ldir»da — <code>___</code> li kod.</td></tr>
+  <tr><td>Etalon (to'g'ri) yechim</td><td>Ishlaydigan to'liq yechim</td><td>Testlarni tekshirish va «Yechimni ko'rish» uchun. Talabaga 3 urinishdan keyin ko'rinadi.</td></tr>
+  <tr><td>Majburiy funksiya nomi</td><td><code>yigindi</code> (Python)</td><td>To'ldirilsa, talaba shu nomli funksiya yozadi va testlar uni chaqiradi (stdin o'rniga argumentlar).</td></tr>
+  <tr><td>Taqiqlangan funksiyalar</td><td><code>sum, sorted</code></td><td>Talaba tayyor funksiyadan foydalanib qolmasligi uchun.</td></tr>
+  <tr><td>SQL: jadvallar tavsifi</td><td>Jadval va ustunlar</td><td>SQL masalalarida talabaga ko'rsatiladi.</td></tr>
+  <tr><td>Qatorlar tartibi muhim</td><td>Belgilash</td><td>SQLda <code>ORDER BY</code> tekshirilsa.</td></tr>
+  <tr><td>1-, 2-maslahat</td><td>Qisqa yo'naltirish</td><td>Javobni emas, yo'lni ko'rsating.</td></tr>
+</table>
+<h3>Forma tugmalari</h3>
+<table>
+  <tr><th>Tugma</th><th>Nima qiladi</th></tr>
+  <tr><td>Etalondan to'ldirish</td><td>Etalon yechimni har bir test kirishida ishga tushirib, «Kutilgan natija»ni o'zi yozadi. Eng tez va xatosiz usul.</td></tr>
+  <tr><td>Etalonni tekshirish</td><td>Etalon barcha testlardan o'tishini tekshiradi va hisobot ko'rsatadi.</td></tr>
+  <tr><td>Saqlash va qolish</td><td>Saqlaydi, formada qoladi.</td></tr>
+  <tr><td>Saqlash va nashr qilish</td><td>Saqlaydi, to'liqligini tekshiradi va talabalarga ochadi. Muammo bo'lsa qoralamada qoldiradi va sababini yozadi.</td></tr>
+  <tr><td>Saqlash</td><td>Tanlangan holat bilan saqlaydi.</td></tr>
+</table>
+
+<h2 id="a-formatlar"><span class="num">18.</span>Mashq formatlari</h2>
+<table>
+  <tr><th>Format</th><th>Talaba nima qiladi</th><th>Admin nimani to'ldiradi</th></tr>
+  <tr><td>Kod yozish</td><td>Kodni noldan yozadi</td><td>Shart, etalon, <b>testlar (majburiy)</b>. Boshlang'ich kod — ixtiyoriy shablon.</td></tr>
+  <tr><td>Xatoni top</td><td>Berilgan kodni tuzatadi</td><td>Boshlang'ich kodga <b>ataylab xatoli</b> kod, etalonga to'g'risi, testlar.</td></tr>
+  <tr><td>Bo'shliqni to'ldir</td><td><code>___</code> o'rnini to'ldiradi</td><td>Boshlang'ich kodda <code>___</code> belgisi, etalon, testlar.</td></tr>
+  <tr><td>Natijani ayt</td><td>Kodni ishga tushirmay, natijani yozadi</td><td>Boshlang'ich kodga ko'rsatiladigan kod; 1-testning kutilgan natijasi = to'g'ri javob (Pythonda «Etalondan to'ldirish» o'zi yozadi).</td></tr>
+  <tr><td>Test</td><td>Variant tanlaydi</td><td><b>Variantlar</b> — har qatorda bittadan; <b>To'g'ri variant raqami</b> — <code>2</code> yoki bir nechta: <code>1,3</code>.</td></tr>
+  <tr><td>Tartibga sol</td><td>Aralashgan qatorlarni sudrab to'g'ri tartibga qo'yadi</td><td>Etalonga kodni <b>to'g'ri tartibda</b> yozing (kamida 2 qator). Testlar ixtiyoriy.</td></tr>
+  <tr><td>Test yozing</td><td>Funksiya uchun <code>assert</code>lar yozadi</td><td>Etalonga to'g'ri funksiya; <b>Xato variantlar</b>ga xato implementatsiyalar, bir-biridan <code># ---</code> qatori bilan ajratiladi. Talaba testlari to'g'ri funksiyadan o'tib, barcha xato variantlarni ushlashi kerak. Faqat Python.</td></tr>
+</table>
+
+<h2 id="a-testlar"><span class="num">19.</span>Test keyslar</h2>
+<table>
+  <tr><th>Ustun</th><th>Nima yoziladi</th><th>Nima uchun</th></tr>
+  <tr><td>Kirish (stdin)</td><td>Ko'p qatorli bo'lishi mumkin:<br><code>4</code><br><code>3</code></td><td>Dastur <code>input()</code>/<code>cin</code> orqali o'qiydi. Funksiya rejimida — argumentlar: <code>3, 4</code> yoki <code>[1,2,3]</code>.</td></tr>
+  <tr><td>Kutilgan natija</td><td><code>7</code></td><td>Satr oxiridagi bo'sh joylar va bo'sh qatorlar hisobga olinmaydi.</td></tr>
+  <tr><td>Yashirin</td><td>Belgilash</td><td>Talaba kirish/natijani ko'rmaydi — yodlab o'tishning oldini oladi.</td></tr>
+  <tr><td>O'chirish</td><td>Belgilash</td><td>Saqlanganda test o'chiriladi.</td></tr>
+</table>
+<div class="ok"><b>Yaxshi amaliyot</b>Kamida 1 ta ochiq va 2–4 ta yashirin test: oddiy holat, chegaraviy holat (0, manfiy, bitta element), katta qiymat. Testlarni qo'lda yozmang — «Etalondan to'ldirish» tugmasini bosing.</div>
+
+<h2 id="a-vazifa"><span class="num">20.</span>Vazifa va sinov qo'shish</h2>
+<table>
+  <tr><th>Maydon</th><th>Nima yoziladi</th><th>Nima uchun</th></tr>
+  <tr><td>Sarlavha <span class="req">*</span></td><td><code>1-uy vazifasi</code></td><td>Nom.</td></tr>
+  <tr><td>Turi <span class="req">*</span></td><td>Vazifa / Sinov</td><td>Qaysi bo'limda chiqishi.</td></tr>
+  <tr><td>Formati <span class="req">*</span></td><td>Kodli amaliyot / Savol-javob (Test)</td><td>Tekshirish usuli.</td></tr>
+  <tr><td>Holati</td><td>Qoralama / Nashr</td><td>Ko'rinish.</td></tr>
+  <tr><td>Topshirish ochiq</td><td>Belgilash</td><td>O'chirilsa, talabalar topshira olmaydi (ko'rishi mumkin).</td></tr>
+  <tr><td>Kurs / Bo'lim / Kitob / Til</td><td>Tanlang</td><td>Guruhlash; kodli vazifada til — qaysi kompilyator.</td></tr>
+  <tr><td>XP</td><td>Masalan 60</td><td>Birinchi muvaffaqiyatli topshirish uchun.</td></tr>
+  <tr><td>O'tish bali (%)</td><td>Masalan 60</td><td>Testli sinovda o'tish chegarasi.</td></tr>
+  <tr><td>Maks. urinishlar</td><td><code>3</code> yoki <code>0</code> (cheksiz)</td><td>Taxmin qilib o'tishning oldini olish.</td></tr>
+  <tr><td>Vaqt chegarasi (daqiqa)</td><td><code>30</code> yoki <code>0</code></td><td>0 dan katta bo'lsa — taymerli sinov.</td></tr>
+  <tr><td>Shart va ko'rsatmalar <span class="req">*</span></td><td>Topshiriq matni</td><td>Talaba o'qiydi.</td></tr>
+  <tr><td>Boshlang'ich kod / Etalon yechim</td><td>Shablon / to'g'ri yechim</td><td>Etalon talabaga ko'rinmaydi; testlarni tekshirish uchun.</td></tr>
+  <tr><td>Majburiy funksiya / Taqiqlangan</td><td>Labdagi kabi</td><td>Labdagi kabi.</td></tr>
+  <tr><td>Savollar (Test formati)</td><td>Savol matni, A–D variantlar (kamida A va B), to'g'ri javob harfi, izoh</td><td>To'g'ri javob bo'sh variantga ko'rsatilsa forma saqlanmaydi.</td></tr>
+  <tr><td>Test keyslar (Kodli)</td><td><a href="#a-testlar">19-bo'lim</a></td><td>Testlar bo'lmasa — o'qituvchi qo'lda baholaydi.</td></tr>
+</table>
+
+<h2 id="a-nashr"><span class="num">21.</span>Nashr qilish</h2>
+<p>Barcha ro'yxatlarda (kitob, bob, material, o'quv yo'li, laboratoriya, vazifa) <b>Holati</b> ustunida:</p>
+<ul>
+  <li>Qoralama yonida yashil <b>«Nashr qilish»</b> tugmasi — bir bosishda talabalarga ochadi.</li>
+  <li>Nashr qilingan yonida <b>«Qoralamaga»</b> — talabalardan yashiradi (ma'lumotlar o'chmaydi).</li>
+</ul>
+<div class="warn"><b>Nega nashr qilinmadi?</b>Laboratoriya va vazifa nashrdan oldin tekshiriladi. Masalan: test yo'q, barcha testlar yashirin, kutilgan natija bo'sh, etalon testlardan o'tmaydi, bu til uchun serverda kompilyator yo'q, testda savol yo'q. Sabab ekranning yuqorisida sariq xabarda yoziladi — tuzating va qayta bosing.</div>
+<p>Bob yoki material ko'rinishi uchun uning <b>kitobi ham nashr qilingan</b> bo'lishi kerak.</p>
+
+<h2 id="a-baholash"><span class="num">22.</span>Baholash va nazorat</h2>
+<table>
+  <tr><th>Bo'lim</th><th>Nima uchun</th></tr>
+  <tr><td>Topshiriqlar</td><td>Talabalar yuborgan vazifalar. Testsiz kodli vazifalarni ball va izoh bilan baholang — XP avtomatik beriladi.</td></tr>
+  <tr><td>Mashq javoblari</td><td>Bob topshiriqlariga javoblar: «Tekshirildi» yoki «Qayta ishlash kerak» + izoh.</td></tr>
+  <tr><td>O'qish statistikasi</td><td>Kim qaysi bobni qancha vaqt o'qigani va skroll foizi.</td></tr>
+  <tr><td>Sinov rejimi</td><td>Saytni talaba ko'zi bilan ko'rish; bu rejimdagi natijalar reytingga yozilmaydi.</td></tr>
+  <tr><td>Natijalar statistikasi</td><td>Masala va talabalar bo'yicha umumiy ko'rsatkichlar.</td></tr>
+</table>
+
+<!-- ============================ SERVER ============================ -->
+<h2 id="lokal"><span class="num">23.</span>Kompyuterda (Windows) ishga tushirish</h2>
+<pre><span class="c"># Loyiha papkasida, PowerShell</span>
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env          <span class="c"># keyin .env ni tahrirlang (25-bo'lim)</span>
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_badges
+.\.venv\Scripts\python.exe manage.py createsuperuser
+.\.venv\Scripts\python.exe manage.py runserver</pre>
+<p>Brauzerda: <code>http://127.0.0.1:8000</code>. Kompilyatorlar (Windows): <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code> (g++), <code>winget install Microsoft.OpenJDK.21</code>, Go va Node.js — rasmiy saytlaridan. O'rnatgandan keyin terminal va serverni qayta oching.</p>
+
+<h2 id="server"><span class="num">24.</span>Serverga joylash (Ubuntu 24.04 VPS)</h2>
+<div class="note"><b>Nima kerak</b>VPS (kamida 2 vCPU, 4 GB RAM — kompilyatorlar xotira talab qiladi), domen (<code>pysphere.example.uz</code>), SSH kirish. Quyida <code>example.uz</code> o'rniga o'z domeningizni yozing.</div>
+
+<h3>1-qadam. Domen</h3>
+<p>Domen DNS sozlamalarida <code>A</code> yozuvi → serveringiz IP manzili. Tarqalishi 5 daqiqadan bir necha soatgacha.</p>
+
+<h3>2-qadam. Server tayyorlash va foydalanuvchilar</h3>
+<pre>ssh root@SERVER_IP
+apt update &amp;&amp; apt upgrade -y
+adduser --disabled-password --gecos "" pysphere      <span class="c"># sayt shu foydalanuvchidan ishlaydi (root emas!)</span>
+ufw allow OpenSSH &amp;&amp; ufw allow 'Nginx Full' &amp;&amp; ufw enable</pre>
+
+<h3>3-qadam. Dasturlar</h3>
+<pre><span class="c"># Python 3.13</span>
+add-apt-repository -y ppa:deadsnakes/ppa &amp;&amp; apt update
+apt install -y python3.13 python3.13-venv python3.13-dev
+<span class="c"># Baza, veb-server, git</span>
+apt install -y postgresql nginx git redis-server
+<span class="c"># Kompilyatorlar: C++, Java 21</span>
+apt install -y g++ openjdk-21-jdk-headless
+<span class="c"># Node.js 24</span>
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash - &amp;&amp; apt install -y nodejs
+<span class="c"># Go (eng so'nggi versiyani go.dev/dl dan oling)</span>
+curl -LO https://go.dev/dl/go1.27.4.linux-amd64.tar.gz
+rm -rf /usr/local/go &amp;&amp; tar -C /usr/local -xzf go1.27.4.linux-amd64.tar.gz
+ln -sf /usr/local/go/bin/go /usr/local/bin/go
+<span class="c"># Tekshirish</span>
+python3.13 --version; g++ --version; java -version; node --version; go version</pre>
+<div class="warn"><b>Java</b>Faqat 21-versiyani o'rnating. 24+ versiyalarda JVM himoyasi yo'q.</div>
+
+<h3>4-qadam. PostgreSQL bazasi</h3>
+<pre>sudo -u postgres psql -c "CREATE USER pysphere WITH PASSWORD 'KUCHLI_PAROL';"
+sudo -u postgres psql -c "CREATE DATABASE pysphere_db OWNER pysphere;"</pre>
+
+<h3>5-qadam. Loyiha kodi</h3>
+<pre>su - pysphere
+git clone https://github.com/SIZNING/pysphere.uz.git app     <span class="c"># yoki scp/rsync bilan nusxalang</span>
+cd app
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements.txt gunicorn redis
+cp .env.example .env &amp;&amp; nano .env                          <span class="c"># 25-bo'lim bo'yicha to'ldiring</span></pre>
+<div class="danger"><b>db.sqlite3, .env, media/ ni git'ga yuklamang</b>Ularda foydalanuvchi ma'lumotlari va parollar bor. Ular <code>.gitignore</code> da bo'lishi kerak. Lokal ma'lumotlarni ko'chirish kerak bo'lsa: <code>python manage.py dumpdata --exclude contenttypes --exclude auth.permission --exclude sessions -o data.json</code> → serverda <code>loaddata data.json</code>.</div>
+
+<h3>6-qadam. Bazani tayyorlash</h3>
+<pre>.venv/bin/python manage.py migrate
+.venv/bin/python manage.py seed_badges
+.venv/bin/python manage.py collectstatic --noinput
+.venv/bin/python manage.py createsuperuser
+.venv/bin/python manage.py check --deploy               <span class="c"># xavfsizlik ogohlantirishlarini ko'rsatadi</span>
+exit                                                    <span class="c"># root'ga qaytish</span></pre>
+
+<h3>7-qadam. Gunicorn (systemd xizmati)</h3>
+<p><code>/etc/systemd/system/pysphere.service</code> faylini yarating:</p>
+<pre>[Unit]
+Description=KodMakon Django
+After=network.target postgresql.service
+
+[Service]
+User=pysphere
+Group=www-data
+WorkingDirectory=/home/pysphere/app
+EnvironmentFile=/home/pysphere/app/.env
+ExecStart=/home/pysphere/app/.venv/bin/gunicorn config.wsgi:application \
+    --bind unix:/run/pysphere/gunicorn.sock --workers 3 --timeout 90
+RuntimeDirectory=pysphere
+Restart=always
+<span class="c"># Qo'shimcha himoya: sayt tizim fayllariga yoza olmaydi</span>
+ProtectSystem=strict
+ReadWritePaths=/home/pysphere/app/media /tmp
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target</pre>
+<pre>systemctl daemon-reload
+systemctl enable --now pysphere
+systemctl status pysphere            <span class="c"># "active (running)" bo'lishi kerak</span></pre>
+<p><code>--timeout 90</code> kerak: kompilyatsiya + testlar 30 soniyagacha davom etishi mumkin. SQLite ishlatsangiz <code>ReadWritePaths</code> ga loyiha papkasini ham qo'shing (lekin serverda PostgreSQL tavsiya etiladi).</p>
+
+<h3>8-qadam. Nginx</h3>
+<p><code>/etc/nginx/sites-available/pysphere</code>:</p>
+<pre>server {
+    listen 80;
+    server_name pysphere.example.uz;
+    client_max_body_size 60M;                 <span class="c"># material yuklash hajmi</span>
+
+    location /static/ { alias /home/pysphere/app/staticfiles/; expires 30d; }
+    location /media/ {
+        alias /home/pysphere/app/media/;
+        add_header X-Content-Type-Options nosniff;
+        add_header Content-Security-Policy "sandbox";   <span class="c"># yuklangan HTML sayt nomidan ishlay olmaydi</span>
+    }
+    location / {
+        proxy_pass http://unix:/run/pysphere/gunicorn.sock;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 95s;
+    }
+}</pre>
+<pre>ln -s /etc/nginx/sites-available/pysphere /etc/nginx/sites-enabled/
+rm -f /etc/nginx/sites-enabled/default
+usermod -aG pysphere www-data &amp;&amp; chmod 750 /home/pysphere
+nginx -t &amp;&amp; systemctl reload nginx</pre>
+
+<h3>9-qadam. HTTPS (bepul sertifikat)</h3>
+<pre>apt install -y certbot python3-certbot-nginx
+certbot --nginx -d pysphere.example.uz      <span class="c"># avtomatik yangilanadi</span></pre>
+<p>Shundan keyin <code>.env</code> da <code>SECURE_SSL_REDIRECT=True</code>, <code>USE_X_FORWARDED_PROTO=True</code>, <code>SECURE_HSTS_SECONDS=31536000</code> qiling va <code>systemctl restart pysphere</code>.</p>
+
+<h3>Windows Server bo'lsa</h3>
+<p>Ishlaydi (sandbox Windows Job Object bilan himoyalangan), lekin gunicorn Windowsda yo'q: <code>pip install waitress</code> → <code>waitress-serve --port=8000 config.wsgi:application</code>, oldiga IIS yoki nginx (reverse proxy), xizmat qilish uchun NSSM. Linux varianti oddiyroq va arzonroq.</p>
+
+<h2 id="env"><span class="num">25.</span>.env sozlamalari (production)</h2>
+<pre>SITE_NAME=KodMakon                 <span class="c"># sayt nomi — xohlagan nomingizni yozing</span>
+<pre>SECRET_KEY=<span class="c">(50+ tasodifiy belgi — pastdagi buyruq bilan yarating)</span>
+DEBUG=False
+ALLOWED_HOSTS=pysphere.example.uz
+CSRF_TRUSTED_ORIGINS=https://pysphere.example.uz
+
+USE_SQLITE=False
+DB_ENGINE=django.db.backends.postgresql
+DB_NAME=pysphere_db
+DB_USER=pysphere
+DB_PASSWORD=KUCHLI_PAROL
+DB_HOST=127.0.0.1
+DB_PORT=5432
+
+CACHE_BACKEND=django.core.cache.backends.redis.RedisCache
+CACHE_LOCATION=redis://127.0.0.1:6379/1
+
+SANDBOX_ALLOW_NATIVE=True
+CPP_STANDARD=c++23
+EXECUTION_TIMEOUT_SECONDS=4
+MAX_MEMORY_MB=128
+LOGIN_RATE_LIMIT=8
+CODE_RUN_RATE_LIMIT=20
+
+SESSION_COOKIE_SECURE=True
+SECURE_SSL_REDIRECT=True
+USE_X_FORWARDED_PROTO=True
+SECURE_HSTS_SECONDS=31536000</pre>
+<pre><span class="c"># SECRET_KEY yaratish</span>
+.venv/bin/python -c "import secrets; print(secrets.token_urlsafe(50))"</pre>
+<table>
+  <tr><th>Sozlama</th><th>Nima uchun</th></tr>
+  <tr><td>SECRET_KEY</td><td>Sessiya va parol tiklash imzosi. Hech kimga ko'rsatmang; o'zgartirsangiz hamma tizimdan chiqadi.</td></tr>
+  <tr><td>DEBUG=False</td><td>True bo'lsa xatolik sahifalarida kod va sozlamalar ko'rinadi. Serverda doim False.</td></tr>
+  <tr><td>ALLOWED_HOSTS / CSRF_TRUSTED_ORIGINS</td><td>Sayt qaysi domenda ishlashi. Noto'g'ri bo'lsa — 400 xato yoki formalar ishlamaydi.</td></tr>
+  <tr><td>CACHE_BACKEND (Redis)</td><td>Login va kod ishga tushirish cheklovlari barcha gunicorn worker'larda umumiy bo'lishi uchun. Redissiz har bir worker o'zicha sanaydi.</td></tr>
+  <tr><td>SANDBOX_ALLOW_NATIVE</td><td>C++/Java ijrosiga ruxsat. False bo'lsa ular o'chiriladi.</td></tr>
+  <tr><td>EXECUTION_TIMEOUT_SECONDS / MAX_MEMORY_MB</td><td>Bitta dastur uchun vaqt va xotira chegarasi.</td></tr>
+  <tr><td>CODE_RUN_RATE_LIMIT</td><td>Bir talaba 1 daqiqada nechta kod ishga tushira olishi (server yuklamasidan himoya).</td></tr>
+</table>
+
+<h2 id="yangilash"><span class="num">26.</span>Yangilash va zaxira nusxa</h2>
+<h3>Kodni yangilash</h3>
+<pre>su - pysphere &amp;&amp; cd app
+git pull
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py collectstatic --noinput
+exit
+systemctl restart pysphere</pre>
+<h3>Kunlik zaxira (cron)</h3>
+<pre><span class="c"># root: crontab -e  →  har kuni 03:00 da baza va media zaxirasi, 14 kundan eskisi o'chiriladi</span>
+0 3 * * * mkdir -p /backup &amp;&amp; sudo -u postgres pg_dump pysphere_db | gzip &gt; /backup/db-$(date +\%F).sql.gz &amp;&amp; tar czf /backup/media-$(date +\%F).tgz -C /home/pysphere/app media &amp;&amp; find /backup -mtime +14 -delete</pre>
+<p>Zaxirani boshqa joyga ham (boshqa server, bulut) nusxalang — server o'chsa, u bilan birga yo'qoladi. Tiklash: <code>gunzip -c db-SANA.sql.gz | sudo -u postgres psql pysphere_db</code>.</p>
+
+<h2 id="xavfsizlik"><span class="num">27.</span>Ishga tushirishdan oldin xavfsizlik ro'yxati</h2>
+<ul class="checklist">
+  <li><code>DEBUG=False</code>, yangi <code>SECRET_KEY</code>, kuchli baza paroli.</li>
+  <li>README'da ochiq yozilgan demo admin paroli (<code>Admin123!</code>) ishlatilmaydi — o'z adminingizni yarating, demo akkauntlarni o'chiring.</li>
+  <li><code>db.sqlite3</code>, <code>.env</code>, <code>media/</code> git'da yo'q.</li>
+  <li>HTTPS yoqilgan, <code>python manage.py check --deploy</code> ogohlantirishsiz.</li>
+  <li>Sayt <code>root</code> emas, alohida <code>pysphere</code> foydalanuvchisidan ishlaydi.</li>
+  <li>Redis cache ulangan (so'rov cheklovlari ishlashi uchun).</li>
+  <li>Kunlik zaxira ishlayapti va bir marta tiklab ko'rilgan.</li>
+  <li>Firewall: faqat 22, 80, 443 portlar ochiq; PostgreSQL va Redis tashqariga ochilmagan.</li>
+</ul>
+<div class="danger"><b>Kod ijrosi bo'yicha halol baho</b>Talaba kodi ko'p qatlamli himoya bilan bajariladi: Python audit hook, Node.js permission rejimi, Go paketlar ro'yxati, C++ preprotsessor tekshiruvi, Java Security Manager, vaqt/xotira/jarayon limitlari. Lekin bular baribir sayt bilan bir server va bir OS foydalanuvchisida ishlaydi. Talabalar soni ko'p yoki sayt hammaga ochiq bo'lsa, eng ishonchli yechim — kod ijrosini alohida, tarmoqsiz Docker konteyner yoki alohida kichik serverga ajratish. Hech bo'lmaganda yuqoridagi systemd himoyasini (<code>ProtectSystem=strict</code>) o'chirmang.</div>
+
+<h2 id="muammo"><span class="num">28.</span>Ko'p uchraydigan muammolar</h2>
+<table>
+  <tr><th>Belgi</th><th>Sabab va yechim</th></tr>
+  <tr><td>502 Bad Gateway</td><td>Gunicorn ishlamayapti: <code>journalctl -u pysphere -n 50</code> — odatda <code>.env</code> xatosi yoki baza paroli.</td></tr>
+  <tr><td>400 Bad Request</td><td>Domen <code>ALLOWED_HOSTS</code> da yo'q.</td></tr>
+  <tr><td>Forma yuborilganda 403 CSRF</td><td><code>CSRF_TRUSTED_ORIGINS=https://domen</code> yozilmagan yoki HTTPS sozlamalari noto'g'ri.</td></tr>
+  <tr><td>Dizayn (CSS) chiqmayapti</td><td><code>collectstatic</code> bajarilmagan yoki nginx <code>/static/</code> yo'li noto'g'ri.</td></tr>
+  <tr><td>«Ijro muhiti yo'q» (C++/Java/Go)</td><td>Kompilyator o'rnatilmagan yoki PATH'da yo'q; <code>.env</code> da <code>SANDBOX_ALLOW_NATIVE=True</code>; xizmatni qayta ishga tushiring.</td></tr>
+  <tr><td>Mashq nashr qilinmayapti</td><td>Sariq xabarni o'qing (<a href="#a-nashr">21-bo'lim</a>). Ko'pincha «Etalondan to'ldirish» + «Saqlash va nashr qilish» yetarli.</td></tr>
+  <tr><td>Katta fayl yuklanmayapti</td><td>nginx <code>client_max_body_size</code> ni oshiring.</td></tr>
+  <tr><td>Kod ishga tushganda «Juda ko'p so'rov»</td><td>Daqiqalik chegara (<code>CODE_RUN_RATE_LIMIT</code>); bir daqiqa kuting yoki qiymatni oshiring.</td></tr>
+</table>
+
+<footer>KodMakon qo'llanmasi · Platforma versiyasi: Django 6, Python 3.13 · Bu fayl loyihadagi <code>docs/qollanma.html</code>.</footer>
+</main>
+</div>
+<script>
+  // Nusxalash tugmalari
+  document.querySelectorAll('pre').forEach(pre => {
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Nusxalash';
+    b.onclick = () => {
+      const text = Array.from(pre.childNodes).filter(n => n !== b).map(n => n.textContent).join('');
+      navigator.clipboard.writeText(text.trim()).then(() => { b.textContent = 'Nusxalandi ✓'; setTimeout(() => b.textContent = 'Nusxalash', 1500); });
+    };
+    pre.appendChild(b);
+  });
+  // Mundarija qidiruvi
+  const links = Array.from(document.querySelectorAll('nav.toc a'));
+  document.getElementById('tocSearch').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    links.forEach(a => {
+      const sec = document.querySelector(a.getAttribute('href'));
+      let text = a.textContent.toLowerCase();
+      if (sec) { let el = sec.nextElementSibling, n = 0; while (el && el.tagName !== 'H2' && n++ < 30) { text += ' ' + el.textContent.toLowerCase(); el = el.nextElementSibling; } }
+      a.style.display = !q || text.includes(q) ? '' : 'none';
+    });
+  });
+  // Joriy bo'limni belgilash
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) { links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id)); }
+  }), { rootMargin: '0px 0px -75% 0px' });
+  document.querySelectorAll('h2[id]').forEach(h => io.observe(h));
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if is_edit %}Materialni tahrirlash{% else %}Material qo'shish{% endif %} — {{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}">Boshqaruv</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:books_list' %}">Kitoblar</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:materials_list' book.slug %}">{{ book.title }}</a></li>
+          <li class="breadcrumb-item active">{% if is_edit %}Tahrirlash{% else %}Yangi material{% endif %}</li>
+        </ol>
+      </nav>
+
+      <div class="app-card p-3 p-md-4">
+        <h1 class="h4 fw-bold mb-1">{% if is_edit %}«{{ material.title }}»{% else %}Material qo'shish{% endif %}</h1>
+        <p class="text-muted small mb-4">Fayl yuklang, video havolasini qo'ying yoki matn yozing — turini tizim o'zi aniqlaydi.</p>
+
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="form-section-title"><span class="num">1</span>Fayl</div>
+          {% include 'admin_panel/_file_dropzone.html' with field='file' multiple=False %}
+          {% if is_edit and material.file %}
+          <div class="mt-2 small d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge-custom badge-green"><i class="bi bi-check-circle"></i> Joriy fayl</span>
+            <a href="{{ material.file.url }}" target="_blank" class="text-truncate" style="max-width: 320px;">{{ material.file.name|cut:"materials/" }}</a>
+            <span class="text-muted">— yangi fayl tanlamasangiz shu qoladi.</span>
+          </div>
+          {% endif %}
+
+          <div class="form-section-title mt-4"><span class="num">2</span>Ma'lumotlar</div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-8">
+              <label class="form-label" for="m_title">Sarlavha</label>
+              <input id="m_title" type="text" name="title" value="{{ material.title|default:'' }}" class="form-control" placeholder="Bo'sh qoldirsangiz fayl nomidan olinadi">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="m_type">Turi</label>
+              <select id="m_type" name="material_type" class="form-select">
+                <option value="auto" selected>Avtomatik aniqlash</option>
+                {% for val, label in material_types %}
+                  <option value="{{ val }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% if is_edit %}<div class="form-text small text-muted">Hozirgi: {{ material.get_material_type_display }}</div>{% endif %}
+            </div>
+          </div>
+
+          <details class="mb-3" {% if material.external_url or material.text_content %}open{% endif %}>
+            <summary class="fw-semibold small text-secondary mb-2" style="cursor:pointer">Fayl o'rniga: video havolasi yoki matn</summary>
+            <div class="mb-3">
+              <label class="form-label" for="m_url"><i class="bi bi-youtube text-danger"></i> YouTube / Vimeo havolasi</label>
+              <input id="m_url" type="url" name="external_url" value="{{ material.external_url|default:'' }}" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
+            </div>
+            <div>
+              <label class="form-label" for="m_text"><i class="bi bi-markdown"></i> Matn (Markdown) yoki HTML kodi</label>
+              <textarea id="m_text" name="text_content" rows="7" class="form-control font-code" placeholder="# Sarlavha&#10;Matn...">{{ material.text_content|default:'' }}</textarea>
+              <div class="form-text small text-muted">HTML kodi bo'lsa — interaktiv sahifa, aks holda Markdown matn sifatida ko'rsatiladi.</div>
+            </div>
+          </details>
+
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="m_order">Tartib raqami</label>
+              <input id="m_order" type="number" name="order" value="{{ material.order|default:next_order|default:1 }}" class="form-control" min="0" max="10000">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="m_status">Holati</label>
+              <select id="m_status" name="status" class="form-select">
+                <option value="published" {% if material.status == 'published' or not is_edit %}selected{% endif %}>Nashr qilingan</option>
+                <option value="draft" {% if material.status == 'draft' %}selected{% endif %}>Qoralama</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="m_slug">Slug (ixtiyoriy)</label>
+              <input id="m_slug" type="text" name="slug" value="{{ material.slug|default:'' }}" class="form-control" placeholder="avtomatik">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between gap-2">
+            <a href="{% url 'admin_panel:materials_list' book.slug %}" class="btn btn-secondary-custom">Bekor qilish</a>
+            <button type="submit" class="btn btn-orange px-4"><i class="bi bi-check2"></i> Saqlash</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/dropzone.js' %}?v={{ asset_version }}"></script>{% endblock %}

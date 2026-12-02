@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}403 — {% translate "Ruxsat yo‘q" %} — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5" style="max-width: 640px;">
+  {% translate "Bu sahifaga kirish ruxsati yo‘q" as t %}{% translate "Sahifa boshqa rol uchun mo‘ljallangan yoki tizimga boshqa hisob bilan kirgansiz." as d %}{% translate "Bosh sahifaga qaytish" as a %}{% url 'courses:catalog' as home %}
+  {% include 'partials/_state.html' with kind='error' icon='bi-shield-lock' code='403' title=t text=d action_url=home action_label=a action_icon='bi-house-door' %}
+</div>
+{% endblock %}

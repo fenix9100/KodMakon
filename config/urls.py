@@ -5,10 +5,12 @@ from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('i18n/', include('django.conf.urls.i18n')),   # til almashtirish (set_language, POST)
     path('boshqaruv/', include('apps.courses.admin_urls', namespace='admin_panel')),
     path('', include('apps.courses.urls')),
     path('', include('apps.accounts.urls')),
     path('lab/', include('apps.laboratory.urls')),
+    path('terminal/', include('apps.sandbox.urls')),
     path('', include('apps.results.urls')),
 ]
 

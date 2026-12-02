@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}{{ path.title }} — O'quv yo'li — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-3 py-lg-4" style="max-width: 860px;">
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a href="{% url 'courses:paths' %}">O'quv yo'llari</a></li>
+      <li class="breadcrumb-item active">{{ path.title }}</li>
+    </ol>
+  </nav>
+
+  <!-- Sarlavha va umumiy holat -->
+  <section class="app-card mb-4">
+    <div class="d-flex align-items-start gap-3">
+      <span class="path-icon"><i class="bi {{ path.icon|default:'bi-signpost-split' }}"></i></span>
+      <div class="flex-grow-1 min-w-0">
+        <h1 class="h4 fw-bold mb-1">{{ path.title }}</h1>
+        <p class="text-secondary small mb-2">{{ path.description }}</p>
+        <div class="d-flex flex-wrap gap-1">
+          {% if path.language %}<span class="badge-custom badge-blue">{{ path.language.name }}</span>{% endif %}
+          <span class="badge-custom badge-dark">{{ pdata.total_count }} qadam</span>
+        </div>
+      </div>
+      <div class="progress-ring lg" style="--p: {{ pdata.percent }};"><span>{{ pdata.percent }}%</span></div>
+    </div>
+
+    {% if next_step %}
+    <a href="{{ next_step.url }}" class="next-step mt-3">
+      <div class="min-w-0 flex-grow-1">
+        <span class="next-label d-block">Keyingi qadam</span>
+        <span class="fw-bold text-light d-block text-truncate">{{ next_step.title }}</span>
+      </div>
+      <span class="btn btn-sm btn-orange ms-sm-auto"><i class="bi bi-play-fill"></i> Davom etish</span>
+    </a>
+    {% elif pdata.total_count and pdata.percent == 100 %}
+    <div class="next-step done mt-3"><i class="bi bi-trophy-fill text-warning fs-5"></i><span class="fw-bold">Tabriklaymiz! Bu yo'lni to'liq tugatdingiz.</span></div>
+    {% endif %}
+
+    <div class="small text-muted mt-3">
+      <i class="bi bi-info-circle"></i>
+      {% if path.enforce_sequential %}Qadamlar ketma-ket ochiladi: oldingi majburiy qadamni tugatgach keyingisi ochiladi.
+      {% else %}Kitob va materiallarni istalgan tartibda o'qishingiz mumkin. Laboratoriya va vazifalar majburiy o'qishlar tugagach ochiladi.{% endif %}
+    </div>
+  </section>
+
+  <!-- Yo'l xaritasi -->
+  <ol class="roadmap">
+    {% for s in pdata.steps %}
+    <li class="rm-step {{ s.status }}{% if next_step and s.url == next_step.url %} current{% endif %}">
+      <span class="rm-node" aria-hidden="true">
+        {% if s.status == 'completed' %}<i class="bi bi-check-lg"></i>
+        {% elif s.status == 'locked' %}<i class="bi bi-lock-fill"></i>
+        {% else %}{{ forloop.counter }}{% endif %}
+      </span>
+      <div class="rm-card">
+        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+          <span class="rm-type">
+            {% if s.type == 'lab' %}<i class="bi bi-cpu"></i>{% elif s.type == 'assignment' %}<i class="bi bi-journal-check"></i>{% elif s.type == 'material' %}<i class="bi bi-file-earmark-richtext"></i>{% else %}<i class="bi bi-book"></i>{% endif %}
+            {{ s.badge }}
+          </span>
+          {% if not s.is_required %}<span class="badge-custom badge-dark">Ixtiyoriy</span>{% endif %}
+          {% if s.status == 'completed' %}<span class="badge-custom badge-green ms-auto"><i class="bi bi-check-circle-fill"></i> Bajarildi</span>{% endif %}
+        </div>
+        {% if s.status != 'locked' and s.url != '#' %}
+          <a href="{{ s.url }}" class="rm-title stretched-link">{{ s.title }}</a>
+        {% else %}
+          <span class="rm-title">{{ s.title }}</span>
+        {% endif %}
+        {% if s.lock_reason %}<div class="rm-lock"><i class="bi bi-lock"></i> {{ s.lock_reason }}</div>{% endif %}
+      </div>
+    </li>
+    {% empty %}
+    <li class="text-muted small">Bu yo'lga hali qadamlar qo'shilmagan.</li>
+    {% endfor %}
+  </ol>
+</div>
+{% endblock %}

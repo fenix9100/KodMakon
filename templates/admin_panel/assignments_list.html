@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Vazifalar va Sinovlar Boshqaruvi — PySphere Universiteti{% endblock %}
+{% block title %}Vazifalar va Sinovlar Boshqaruvi — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -20,7 +20,37 @@
     </div>
   </div>
 
-  <div class="card-pysphere p-4">
+  <!-- Filtrlar -->
+  <div class="app-card mb-3 p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm form-control-custom" placeholder="Vazifa yoki sinov nomi...">
+      </div>
+      <div class="col-md-3">
+        <select name="tur" class="form-select form-select-sm bg-dark text-light border-secondary">
+          <option value="">Barcha turlar</option>
+          <option value="homework" {% if current_tur == 'homework' %}selected{% endif %}>Uy vazifasi</option>
+          <option value="assessment" {% if current_tur == 'assessment' %}selected{% endif %}>Sinov / Imtihon</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="til" class="form-select form-select-sm bg-dark text-light border-secondary">
+          <option value="">Barcha tillar</option>
+          {% for lang in languages %}
+            <option value="{{ lang.id }}" {% if current_lang == lang.id|stringformat:"s" %}selected{% endif %}>{{ lang.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-sm btn-orange w-100"><i class="bi bi-funnel"></i> Filtr</button>
+        {% if q or current_tur or current_lang %}
+          <a href="{% url 'admin_panel:assignments_list' %}" class="btn btn-sm btn-outline-secondary text-light"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="app-card p-4">
     <div class="table-responsive-custom">
       <table class="table-custom">
         <thead>
@@ -59,31 +89,33 @@
             </td>
             <td>
               <span class="badge-custom badge-dark">
-                {{ asg.course.title|default:asg.section.name|default:"Umumiy" }}
+                {% if asg.course %}{{ asg.course.title }}{% elif asg.section %}{{ asg.section.name }}{% else %}Umumiy{% endif %}
               </span>
             </td>
             <td>
               {% if asg.submission_format == 'code' %}
-                <span class="text-warning small fw-bold">{{ asg.language.name|default:"Python" }}</span>
+                <span class="text-warning small fw-bold">{% if asg.language %}{{ asg.language.name }}{% else %}Python{% endif %}</span>
               {% else %}
                 <span class="text-info small fw-bold">{{ asg.questions.count }} ta savol</span>
               {% endif %}
             </td>
             <td>
-              {% if asg.status == 'published' %}
-                <span class="badge-custom badge-green"><i class="bi bi-check-circle me-1"></i> Nashr qilingan</span>
-              {% else %}
-                <span class="badge-custom badge-orange"><i class="bi bi-pencil me-1"></i> Qoralama</span>
-              {% endif %}
+              {% include 'admin_panel/_status_toggle.html' with kind='assignment' obj=asg %}
             </td>
             <td class="text-end">
-              <div class="btn-group btn-group-sm">
-                <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-outline-info" target="_blank" title="Talaba sifatida ochish">
+              <div class="table-actions">
+                <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-sm btn-outline-info btn-icon-sm" target="_blank" title="Talaba sifatida ochish">
                   <i class="bi bi-eye"></i>
                 </a>
-                <a href="{% url 'admin_panel:assignment_edit' asg.slug %}" class="btn btn-secondary-custom" title="Tahrirlash">
+                <a href="{% url 'admin_panel:assignment_edit' asg.slug %}" class="btn btn-sm btn-secondary-custom btn-icon-sm" title="Tahrirlash">
                   <i class="bi bi-pencil"></i>
                 </a>
+                <form method="post" action="{% url 'admin_panel:assignment_delete' asg.slug %}" class="d-inline" onsubmit="return confirm('Rostdan ham «{{ asg.title|escapejs }}» topshirig\'ini va uning savollarini o\'chirmoqchimisiz?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger btn-icon-sm" title="O'chirish">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
               </div>
             </td>
           </tr>

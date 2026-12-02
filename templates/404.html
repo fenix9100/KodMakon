@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}404 — {% translate "Sahifa topilmadi" %} — {{ site_name }}{% endblock %}
+{% block content %}
+<div class="container py-4 py-lg-5" style="max-width: 640px;">
+  {% translate "Sahifa topilmadi" as t %}{% translate "Manzil noto‘g‘ri yozilgan yoki sahifa o‘chirilgan bo‘lishi mumkin." as d %}{% translate "Bosh sahifaga qaytish" as a %}{% url 'courses:catalog' as home %}
+  {% include 'partials/_state.html' with kind='info' icon='bi-compass' code='404' title=t text=d action_url=home action_label=a action_icon='bi-house-door' %}
+</div>
+{% endblock %}

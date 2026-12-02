@@ -43,16 +43,44 @@ class LabTask(models.Model):
     slug = models.SlugField(max_length=200, unique=True, verbose_name="Slug")
     language = models.ForeignKey(LabLanguage, on_delete=models.CASCADE, related_name='tasks', verbose_name="Dasturlash tili")
     section = models.ForeignKey(Section, on_delete=models.SET_NULL, null=True, blank=True, related_name='lab_tasks', verbose_name="Bo'lim/Yo'nalish")
+    book = models.ForeignKey('courses.Book', on_delete=models.SET_NULL, null=True, blank=True, related_name='lab_tasks', verbose_name="Biriktirilgan kitob")
     chapter = models.ForeignKey(Chapter, on_delete=models.SET_NULL, null=True, blank=True, related_name='lab_tasks', verbose_name="Bog'liq bob")
     
     difficulty = models.CharField(max_length=20, choices=Difficulty.choices, default=Difficulty.EASY, verbose_name="Qiyinlik darajasi")
     task_format = models.CharField(max_length=30, choices=Format.choices, default=Format.CODE_WRITING, verbose_name="Masala formati")
+    topic = models.CharField(max_length=100, blank=True, default="", db_index=True, verbose_name="Mavzu (masalan: Satrlar, Sikllar)")
     xp_reward = models.PositiveIntegerField(default=10, verbose_name="XP mukofoti")
     
     description = models.TextField(verbose_name="Masala sharti")
     starter_code = models.TextField(blank=True, verbose_name="Boshlang'ich kod")
-    sample_solution = models.TextField(blank=True, verbose_name="Namuna yechim (faqat 3 urinishdan keyin yoki yechilganda ko'rinadi)")
+    sample_solution = models.TextField(blank=True, verbose_name="O'qituvchi etalon funksiyasi / Namuna yechim")
+    required_function_name = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name="Majburiy funksiya nomi (masalan: solve)",
+        help_text="Agar ko'rsatilsa, o'quvchi aynan shu funksiyani yozishi va qaytarma qiymati o'qituvchi funksiyasi bilan solishtirilishi shart."
+    )
+    forbidden_constructs = models.CharField(
+        max_length=300,
+        blank=True,
+        verbose_name="Taqiqlangan kalit so'zlar (vergul bilan)",
+        help_text="Masalan: eval, exec, sorted (o'quvchi tayyor funksiyadan foydalanib hiyla qilmasligi uchun)"
+    )
     
+    # Format bo'yicha qo'shimcha maydonlar
+    choice_options = models.TextField(
+        blank=True, verbose_name="Test variantlari (har qatorda bittadan)",
+        help_text="Faqat 'Test' formati uchun. Har bir variant alohida qatorda."
+    )
+    correct_choices = models.CharField(
+        max_length=100, blank=True, verbose_name="To'g'ri variant raqamlari",
+        help_text="Masalan: 2 yoki 2,3 (1 dan boshlab sanaladi). Bir nechta to'g'ri javob bo'lishi mumkin."
+    )
+    mutant_solutions = models.TextField(
+        blank=True, verbose_name="Xato variantlar (Test yozing formati uchun)",
+        help_text="Har bir xato implementatsiyani '# ---' qatori bilan ajrating."
+    )
+
     # Maslahatlar (Hints)
     hint_1 = models.CharField(max_length=500, blank=True, verbose_name="1-maslahat")
     hint_2 = models.CharField(max_length=500, blank=True, verbose_name="2-maslahat")
@@ -72,6 +100,11 @@ class LabTask(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.language.name} - {self.get_difficulty_display()})"
+
+
+    @property
+    def is_code_format(self):
+        return self.task_format in (self.Format.CODE_WRITING, self.Format.FIND_BUG, self.Format.FILL_BLANK, self.Format.WRITE_TEST)
 
 
 class TaskTestCase(models.Model):

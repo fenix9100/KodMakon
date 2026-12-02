@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load markdown_extras %}
 {% block title %}{{ chapter.chapter_number }}-bob: {{ chapter.title }} — {{ book.title }}{% endblock %}
 
 {% block content %}
@@ -14,8 +15,21 @@
 
   <!-- Bob Sarlavhasi & Metrikalar -->
   <div class="mb-4 pb-3 border-bottom border-secondary">
-    <div class="badge-custom badge-orange mb-2">
-      {{ chapter.chapter_number }}-bob &nbsp;•&nbsp; {{ chapter.word_count }} so'z
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <div class="badge-custom badge-orange">
+        {{ chapter.chapter_number }}-bob &nbsp;•&nbsp; {{ chapter.word_count }} so'z
+      </div>
+      {% if book.author or book.license_name or book.source_url %}
+      <div class="d-flex align-items-center gap-2 flex-wrap small text-secondary">
+        {% if book.author %}<span><i class="bi bi-person-badge text-warning me-1"></i>{{ book.author }}</span>{% endif %}
+        {% if book.license_name %}<span class="badge bg-dark border border-secondary text-info">{{ book.license_name }}</span>{% endif %}
+        {% if book.source_url %}
+          <a href="{{ book.source_url }}" target="_blank" rel="noopener noreferrer" class="text-warning text-decoration-none">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Rasmiy manba
+          </a>
+        {% endif %}
+      </div>
+      {% endif %}
     </div>
     <h1 class="display-6 fw-bold brand-font mb-2">{{ chapter.title }}</h1>
     
@@ -24,9 +38,18 @@
         <i class="bi bi-clock me-1"></i> O'qish vaqti: ~{{ chapter.word_count|default:1000|divisibleby:250|yesno:"4,6" }} daqiqa
       </div>
 
-      <div class="d-flex align-items-center gap-2">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        {% if user.is_authenticated and not user.is_admin_user and not is_teacher_preview %}
+        <span id="readingProgressBadge" class="badge {% if user_progress and user_progress.is_completed %}bg-success{% else %}bg-secondary{% endif %}">
+          {% if user_progress and user_progress.is_completed %}
+            <i class="bi bi-check-circle-fill me-1"></i> Tugatilgan ({{ user_progress.max_scroll_percent|default:100 }}%)
+          {% else %}
+            <i class="bi bi-eye me-1"></i> O'qildi: <span id="readingPercentText">{{ user_progress.max_scroll_percent|default:0 }}</span>%
+          {% endif %}
+        </span>
+        {% endif %}
         <button class="btn btn-sm btn-secondary-custom" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas">
-          <i class="bi bi-list-nested me-1 text-warning"></i> Mundarija ({{ all_chapters|length }})
+          <i class="bi bi-list-nested me-1 text-warning"></i> Mundarija ({{ all_chapters|length }} bob{% if all_materials %}, {{ all_materials|length }} material{% endif %})
         </button>
         <!-- Bog'liq Laboratoriya Mashqiga O'tish Tugmasi -->
         {% if related_lab %}
@@ -40,45 +63,50 @@
 
   <!-- Bob Matni -->
   <article class="chapter-content text-light mb-5 fs-6" style="line-height: 1.8;">
-    <div class="p-3 p-md-4 rounded bg-dark border border-secondary mb-4">
-      {{ chapter.content|linebreaks }}
+    <div class="p-3 p-md-4 rounded bg-dark border border-secondary mb-4 markdown-body">
+      {{ chapter.content|render_markdown }}
     </div>
 
     <!-- Xulosa Jadvali -->
     {% if chapter.summary %}
-    <div class="card-pysphere mb-4 border-warning">
+    <div class="app-card mb-4 border-warning">
       <h5 class="fw-bold mb-3 brand-font text-warning">
         <i class="bi bi-card-checklist me-2"></i>Bob Xulosasi
       </h5>
-      <div class="p-3 rounded bg-black border border-secondary font-code small text-light">
-        {{ chapter.summary|linebreaks }}
+      <div class="p-3 rounded bg-black border border-secondary font-code small text-light markdown-body">
+        {{ chapter.summary|render_markdown }}
       </div>
     </div>
     {% endif %}
 
     <!-- Talaba Ishi (Amaliy Vazifa) -->
     {% if chapter.student_work %}
-    <div class="card-pysphere mb-4 border-info">
+    <div class="app-card mb-4 border-info">
       <h5 class="fw-bold mb-2 brand-font text-info">
         <i class="bi bi-pencil-square me-2"></i>Talaba ishi
       </h5>
       <p class="text-muted small mb-3">Bobni mustahkamlash uchun mustaqil amaliy topshiriq:</p>
-      <div class="p-3 rounded bg-black border border-secondary small text-light">
-        {{ chapter.student_work|linebreaks }}
+      <div class="p-3 rounded bg-black border border-secondary small text-light markdown-body">
+        {{ chapter.student_work|render_markdown }}
       </div>
-      {% if related_lab %}
-      <div class="mt-3">
+      <div class="mt-3 d-flex gap-2 flex-wrap">
+        {% if user.is_authenticated %}
+        <a href="{% url 'courses:exercise_detail' book.slug chapter.slug %}" class="btn btn-sm btn-outline-info">
+          <i class="bi bi-pencil me-1"></i> Javobimni yozish
+        </a>
+        {% endif %}
+        {% if related_lab %}
         <a href="{% url 'laboratory:detail' related_lab.slug %}" class="btn btn-sm btn-orange">
           <i class="bi bi-play-circle me-1"></i> Laboratoriyada kodni yozib tekshirish
         </a>
+        {% endif %}
       </div>
-      {% endif %}
     </div>
     {% endif %}
 
     <!-- Bob tushunarli bo'ldimi? (Fikr bildirish vidjeti) -->
     {% if user.is_authenticated %}
-    <div class="card-pysphere text-center py-4 mb-4">
+    <div class="app-card text-center py-4 mb-4">
       <h6 class="fw-bold mb-2">Ushbu bob tushunarli bo'ldimi?</h6>
       <p class="text-muted small mb-3">Sizning fikringiz o'quv materiallarini takomillashtirishga yordam beradi.</p>
       <div class="d-flex justify-content-center gap-2" id="feedbackButtons">
@@ -96,23 +124,130 @@
     {% endif %}
   </article>
 
+  <!-- Kitobning qo'shimcha formatdagi materiallari (PDF, DOCX, PPTX, Video, HTML) -->
+  {% if all_materials %}
+  <div class="app-card mb-4 p-4 border-info">
+    <h5 class="fw-bold brand-font text-info mb-3">
+      <i class="bi bi-folder2-open me-2"></i>Kitobning qo'shimcha materiallari ({{ all_materials|length }})
+    </h5>
+    <div class="row g-2">
+      {% for mat in all_materials %}
+      <div class="col-md-6">
+        <a href="{% url 'courses:material_read' book.slug mat.slug %}" class="p-3 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center text-decoration-none text-light hover-warning">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-file-earmark-richtext text-warning fs-5"></i>
+            <div>
+              <div class="fw-bold small">{{ mat.title }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">{{ mat.get_material_type_display }}</div>
+            </div>
+          </div>
+          <span class="btn btn-sm btn-outline-info py-0 px-2 small">Ochish <i class="bi bi-arrow-right"></i></span>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Kitobga biriktirilgan Laboratoriya va Vazifalar (4-ISH) -->
+  {% if book_labs or book_assignments %}
+  <div class="app-card mb-4 p-4 border-warning">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <h5 class="fw-bold brand-font text-warning mb-0">
+        <i class="bi bi-cpu me-2"></i>Ushbu kitobga biriktirilgan amaliy topshiriqlar
+      </h5>
+      {% if book_completed %}
+        <span class="badge bg-success"><i class="bi bi-unlock-fill me-1"></i> Barcha topshiriqlar ochiq</span>
+      {% else %}
+        <span class="badge bg-secondary"><i class="bi bi-lock-fill me-1"></i> Kitob tugatilgach ochiladi</span>
+      {% endif %}
+    </div>
+
+    {% if not book_completed %}
+    <div class="alert alert-dark border-warning small text-warning mb-3">
+      <i class="bi bi-lock-fill me-1"></i> {{ book_lock_reason }}
+    </div>
+    {% endif %}
+
+    <div class="row g-3">
+      {% for lab in book_labs %}
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="small text-warning fw-bold"><i class="bi bi-cpu me-1"></i> Laboratoriya</div>
+            <div class="fw-bold text-light">{{ lab.title }}</div>
+          </div>
+          {% if book_completed %}
+            <a href="{% url 'laboratory:detail' lab.slug %}" class="btn btn-sm btn-orange text-nowrap">
+              Bajarish <i class="bi bi-arrow-right"></i>
+            </a>
+          {% else %}
+            <span class="btn btn-sm btn-secondary-custom disabled text-nowrap" title="{{ book_lock_reason }}">
+              <i class="bi bi-lock-fill"></i> Qulflangan
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+
+      {% for asg in book_assignments %}
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="small text-info fw-bold"><i class="bi bi-journal-check me-1"></i> Vazifa / Sinov</div>
+            <div class="fw-bold text-light">{{ asg.title }}</div>
+          </div>
+          {% if book_completed %}
+            <a href="{% url 'courses:assignment_detail' asg.slug %}" class="btn btn-sm btn-orange text-nowrap">
+              Bajarish <i class="bi bi-arrow-right"></i>
+            </a>
+          {% else %}
+            <span class="btn btn-sm btn-secondary-custom disabled text-nowrap" title="{{ book_lock_reason }}">
+              <i class="bi bi-lock-fill"></i> Qulflangan
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
   <!-- Navigatsiya: Oldingi / Keyingi Bob -->
-  <div class="d-flex justify-content-between align-items-center gap-3 pt-3 border-top border-secondary">
+  <div class="chapter-pager">
     {% if prev_chapter %}
-      <a href="{% url 'courses:chapter_read' book.slug prev_chapter.slug %}" class="btn btn-secondary-custom">
-        <i class="bi bi-arrow-left me-1"></i> Oldingi: {{ prev_chapter.chapter_number }}-bob
+      <a href="{% url 'courses:chapter_read' book.slug prev_chapter.slug %}" class="pager-btn">
+        <i class="bi bi-arrow-left fs-5 text-muted"></i>
+        <span class="min-w-0">
+          <span class="pager-meta">Oldingi bob</span>
+          <span class="pager-title">{{ prev_chapter.chapter_number }}-bob: {{ prev_chapter.title }}</span>
+        </span>
       </a>
     {% else %}
-      <div></div>
+      <a href="{% url 'courses:catalog' %}" class="pager-btn">
+        <i class="bi bi-grid fs-5 text-muted"></i>
+        <span class="min-w-0">
+          <span class="pager-meta">Orqaga</span>
+          <span class="pager-title">Kitoblar katalogiga qaytish</span>
+        </span>
+      </a>
     {% endif %}
 
     {% if next_chapter %}
-      <a href="{% url 'courses:chapter_read' book.slug next_chapter.slug %}" class="btn btn-orange">
-        Keyingi: {{ next_chapter.chapter_number }}-bob <i class="bi bi-arrow-right ms-1"></i>
+      <a href="{% url 'courses:chapter_read' book.slug next_chapter.slug %}" class="pager-btn pager-next">
+        <span class="min-w-0">
+          <span class="pager-meta">Keyingi bob</span>
+          <span class="pager-title">{{ next_chapter.chapter_number }}-bob: {{ next_chapter.title }}</span>
+        </span>
+        <i class="bi bi-arrow-right fs-5"></i>
       </a>
     {% else %}
-      <a href="{% url 'courses:catalog' %}" class="btn btn-secondary-custom">
-        <i class="bi bi-check-all me-1"></i> Kitob tugadi (Katalogga qaytish)
+      <a href="{% url 'courses:catalog' %}" class="pager-btn pager-next">
+        <span class="min-w-0">
+          <span class="pager-meta">Yakun</span>
+          <span class="pager-title">Kitob tugadi — Katalogga qaytish</span>
+        </span>
+        <i class="bi bi-check2-all fs-5"></i>
       </a>
     {% endif %}
   </div>
@@ -138,6 +273,23 @@
         </a>
         {% endfor %}
       </div>
+      {% if all_materials %}
+      <div class="px-3 py-2 bg-black text-secondary small fw-bold text-uppercase border-bottom border-secondary">
+        Qo'shimcha Materiallar ({{ all_materials|length }})
+      </div>
+      <div class="list-group list-group-flush bg-dark">
+        {% for mat in all_materials %}
+        <a href="{% url 'courses:material_read' book.slug mat.slug %}" 
+           class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex justify-content-between align-items-center">
+          <div>
+            <i class="bi bi-file-earmark-richtext text-warning me-2"></i>
+            <span>{{ mat.title }}</span>
+          </div>
+          <span class="badge bg-secondary small">{{ mat.get_material_type_display }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
   </div>
 
@@ -162,4 +314,109 @@ function sendFeedback(type) {
   });
 }
 </script>
+{% if user.is_authenticated and not user.is_admin_user and not is_teacher_preview %}
+<script>
+(function() {
+  const HEARTBEAT_URL = "{% url 'courses:reading_heartbeat_api' %}";
+  const CSRF_TOKEN = "{{ csrf_token }}";
+  const ITEM_ID = {{ chapter.id }};
+
+  let maxScrollPercent = {{ user_progress.max_scroll_percent|default:0 }};
+  let accumulatedActiveSec = 0;
+  let lastInteractionTime = Date.now();
+  const IDLE_TIMEOUT_MS = 30000;
+
+  function markInteraction() {
+    lastInteractionTime = Date.now();
+  }
+  ['scroll', 'mousemove', 'keydown', 'click', 'touchstart'].forEach(evt => {
+    window.addEventListener(evt, markInteraction, { passive: true });
+  });
+
+  function calculateScrollPercent() {
+    const docEl = document.documentElement;
+    const scrollTop = window.scrollY || docEl.scrollTop || 0;
+    const scrollHeight = Math.max(docEl.scrollHeight, document.body.scrollHeight);
+    const clientHeight = docEl.clientHeight || window.innerHeight;
+    if (scrollHeight <= clientHeight + 50) {
+      return 100;
+    }
+    return Math.min(100, Math.max(0, Math.round(((scrollTop + clientHeight) / scrollHeight) * 100)));
+  }
+
+  function updateLocalMetrics() {
+    const cur = calculateScrollPercent();
+    if (cur > maxScrollPercent) {
+      maxScrollPercent = cur;
+    }
+    const pctEl = document.getElementById('readingPercentText');
+    if (pctEl) {
+      pctEl.textContent = maxScrollPercent;
+    }
+  }
+
+  window.addEventListener('scroll', updateLocalMetrics, { passive: true });
+  updateLocalMetrics();
+
+  setInterval(function() {
+    if (document.visibilityState === 'visible' && (Date.now() - lastInteractionTime) < IDLE_TIMEOUT_MS) {
+      accumulatedActiveSec += 1;
+    }
+  }, 1000);
+
+  function sendHeartbeat(useBeacon) {
+    updateLocalMetrics();
+    const delta = accumulatedActiveSec;
+    accumulatedActiveSec = 0;
+
+    const payload = JSON.stringify({
+      item_type: 'chapter',
+      item_id: ITEM_ID,
+      delta_seconds: delta,
+      scroll_percent: maxScrollPercent,
+      video_percent: 0,
+      csrfmiddlewaretoken: CSRF_TOKEN
+    });
+
+    if (useBeacon && navigator.sendBeacon) {
+      // sendBeacon sarlavha (X-CSRFToken) yubora olmaydi - token FormData ichida yuboriladi
+      const fd = new FormData();
+      Object.entries(JSON.parse(payload)).forEach(([k, v]) => fd.append(k, v));
+      navigator.sendBeacon(HEARTBEAT_URL, fd);
+      return;
+    }
+
+    fetch(HEARTBEAT_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': CSRF_TOKEN
+      },
+      body: payload,
+      keepalive: true
+    }).then(r => r.json()).then(data => {
+      if (data && data.ok) {
+        const badge = document.getElementById('readingProgressBadge');
+        if (data.is_completed && badge) {
+          badge.className = 'badge bg-success';
+          badge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Tugatilgan (' + data.max_scroll_percent + '%)';
+        }
+      }
+    }).catch(() => {});
+  }
+
+  setTimeout(() => sendHeartbeat(false), 1500);
+  setInterval(() => sendHeartbeat(false), 10000);
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'hidden') {
+      sendHeartbeat(true);
+    }
+  });
+  window.addEventListener('pagehide', function() {
+    sendHeartbeat(true);
+  });
+})();
+</script>
+{% endif %}
 {% endblock %}

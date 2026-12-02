@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Ro'yxatdan o'tish — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-8 col-lg-5">
+      <div class="app-card shadow-lg p-4">
+        <div class="text-center mb-4">
+          <a href="{% url 'courses:catalog' %}" class="brand-logo justify-content-center mb-3 fs-4">
+            <img src="{% static 'img/logo.svg' %}" alt="" width="38" height="38" class="brand-mark" style="width:38px;height:38px;flex-basis:38px">
+            <span>{{ site_name }}</span>
+          </a>
+          <h1 class="h4 fw-bold mb-1">Ro'yxatdan o'tish</h1>
+          <p class="text-secondary small mb-0">Yangi talaba hisobini yarating va o'qishni boshlang</p>
+        </div>
+
+        <form method="post" action="{% url 'accounts:register' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+
+          <div class="mb-3">
+            <label for="fullNameInput" class="form-label">Ism va familiya *</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-person"></i></span>
+              <input type="text" id="fullNameInput" name="full_name" class="form-control" placeholder="Masalan: Jasur Aliyev" value="{{ full_name|default:'' }}" maxlength="150" required autofocus>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="phoneInput" class="form-label">Telefon raqami *</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+              <input type="tel" id="phoneInput" name="phone" class="form-control" placeholder="+998 90 123 45 67" value="{{ phone|default:'' }}" required>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="passwordInput" class="form-label">Parol (kamida 6 ta belgi) *</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock"></i></span>
+              <input type="password" id="passwordInput" name="password" class="form-control" placeholder="Parol o'ylab toping" minlength="6" required>
+              <button type="button" class="btn btn-secondary-custom js-pw-toggle" aria-label="Parolni ko'rsatish" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="confirmPasswordInput" class="form-label">Parolni tasdiqlang *</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
+              <input type="password" id="confirmPasswordInput" name="confirm_password" class="form-control" placeholder="Parolni qayta kiriting" minlength="6" required>
+              <button type="button" class="btn btn-secondary-custom js-pw-toggle" aria-label="Parolni ko'rsatish" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-orange w-100 py-2 fs-6">
+            <i class="bi bi-person-plus-fill"></i> Ro'yxatdan o'tish
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top text-center">
+          <p class="text-secondary small mb-0">
+            Hisobingiz bormi?
+            <a href="{% url 'accounts:login' %}{% if next %}?next={{ next }}{% endif %}" class="fw-bold ms-1">
+              Tizimga kirish <i class="bi bi-arrow-right"></i>
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

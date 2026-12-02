@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}«{{ book.title }}» Materiallari — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}">Boshqaruv</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:books_list' %}">Kitoblar</a></li>
+          <li class="breadcrumb-item active">{{ book.title }}</li>
+        </ol>
+      </nav>
+      <h3 class="fw-bold brand-font mb-0">«{{ book.title }}» kitobi qo'shimcha materiallari</h3>
+      <p class="text-secondary small mb-0">PDF, Word (.docx), PowerPoint (.pptx), Video, HTML va boshqa yuklab olinadigan fayllar.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'admin_panel:chapters_list' book.slug %}" class="btn btn-outline-warning btn-sm">
+        <i class="bi bi-list-ol me-1"></i> Boblar ({{ book.chapters.count }})
+      </a>
+      <a href="{% url 'admin_panel:material_create' book.slug %}" class="btn btn-orange btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Yangi Material qo'shish
+      </a>
+    </div>
+  </div>
+
+  <form method="post" action="{% url 'admin_panel:material_bulk_upload' book.slug %}" enctype="multipart/form-data" class="app-card p-3 mb-4">
+    {% csrf_token %}
+    <div class="form-section-title"><span class="num"><i class="bi bi-lightning-charge-fill"></i></span>Tez yuklash — bir nechta fayl birdaniga</div>
+    {% include 'admin_panel/_file_dropzone.html' with field='files' multiple=True %}
+    <div class="d-flex justify-content-end mt-3">
+      <button type="submit" class="btn btn-orange"><i class="bi bi-cloud-arrow-up"></i> Yuklash</button>
+    </div>
+  </form>
+
+  <div class="app-card p-4">
+    <div class="table-responsive-custom">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Tartib</th>
+            <th>Material Sarlavhasi</th>
+            <th>Format / Turi</th>
+            <th>Manba (Fayl / Havola)</th>
+            <th>Holati</th>
+            <th class="text-end">Amallar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for mat in materials %}
+          <tr>
+            <td class="text-secondary fw-bold">#{{ mat.order }}</td>
+            <td>
+              <div class="fw-bold text-light">{{ mat.title }}</div>
+              <div class="text-secondary small">/material/{{ book.slug }}/{{ mat.slug }}/</div>
+            </td>
+            <td>
+              <span class="badge-custom badge-blue">{{ mat.get_material_type_display }}</span>
+            </td>
+            <td class="small text-secondary">
+              {% if mat.file %}
+                <a href="{{ mat.file.url }}" target="_blank" class="text-warning text-decoration-none">
+                  <i class="bi bi-paperclip me-1"></i>Yuklangan fayl
+                </a>
+              {% elif mat.external_url %}
+                <a href="{{ mat.external_url }}" target="_blank" rel="noopener" class="text-info text-decoration-none">
+                  <i class="bi bi-link-45deg me-1"></i>{{ mat.external_url|truncatechars:35 }}
+                </a>
+              {% elif mat.text_content %}
+                <span class="text-muted"><i class="bi bi-file-text me-1"></i>Ichki matn/HTML ({{ mat.text_content|length }} belgi)</span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% include 'admin_panel/_status_toggle.html' with kind='material' obj=mat %}
+            </td>
+            <td class="text-end">
+              <div class="table-actions">
+                <a href="{% url 'courses:material_read' book.slug mat.slug %}" class="btn btn-sm btn-outline-info btn-icon-sm" target="_blank" title="Talaba sifatida ko'rish">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a href="{% url 'admin_panel:material_edit' book.slug mat.slug %}" class="btn btn-sm btn-secondary-custom btn-icon-sm" title="Tahrirlash">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form method="post" action="{% url 'admin_panel:material_delete' book.slug mat.slug %}" class="d-inline" onsubmit="return confirm('Rostdan ham «{{ mat.title|escapejs }}» materialini o\'chirmoqchimisiz?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger btn-icon-sm" title="O'chirish">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-4 text-muted">Ushbu kitobga hali qo'shimcha materiallar qo'shilmagan.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/dropzone.js' %}?v={{ asset_version }}"></script>{% endblock %}

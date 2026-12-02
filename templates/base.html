@@ -1,169 +1,325 @@
-<!DOCTYPE html>
-<html lang="uz" data-bs-theme="dark">
+{% load static i18n %}<!DOCTYPE html>
+{% with un=request.resolver_match.url_name ns=request.resolver_match.namespace p=request.path %}
+<html lang="uz" data-theme="dark" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>{% block title %}PySphere Universiteti — Masofaviy Ta'lim Platformasi{% endblock %}</title>
-  
-  <!-- Bootstrap 5 & Icons -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  
-  <!-- Custom PySphere CSS -->
-  {% load static %}
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>{% block title %}{{ site_name }} — {{ site_tagline }}{% endblock %}</title>
+  <meta name="description" content="{{ site_name }}: {{ site_tagline }}">
+  <meta name="theme-color" content="#0a0f1e" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ site_name }}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <script>
+    /* Mavzu va sidebar holatini chizishdan oldin qo'llash (miltillashsiz) */
+    (function () {
+      var t = null, sb = null;
+      try { t = localStorage.getItem('km-theme'); sb = localStorage.getItem('km-sidebar'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = 'dark';
+      var r = document.documentElement;
+      r.setAttribute('data-theme', t);
+      r.setAttribute('data-bs-theme', t);
+      if (sb === 'collapsed') r.classList.add('sb-collapsed');
+      var m = document.getElementById('metaThemeColor');
+      if (m) m.setAttribute('content', t === 'light' ? '#f4f6fb' : '#0a0f1e');
+    })();
+  </script>
+  <link rel="preload" href="{% static 'vendor/fonts/inter-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v={{ asset_version }}">
+  <link rel="stylesheet" href="{% static 'css/shell.css' %}?v={{ asset_version }}">
   {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body class="has-bottom-nav">
+  <a href="#mainContent" class="visually-hidden-focusable skip-link btn btn-orange btn-sm">Asosiy qismga o'tish</a>
 
-  <!-- Asosiy Navigatsiya Paneli -->
-  <nav class="navbar navbar-expand-lg navbar-pysphere sticky-top">
-    <div class="container-fluid px-3 px-lg-4">
-      <a class="brand-logo" href="{% url 'courses:catalog' %}">
-        <span class="brand-dot"></span>
-        <span>PySphere<span class="text-secondary fw-normal">.uz</span></span>
+  <!-- ================= KOMPYUTER: CHAP SIDEBAR ================= -->
+  <aside class="app-sidebar" aria-label="Asosiy menyu">
+    <div class="sb-head">
+      <a class="brand-logo" href="{% url 'courses:catalog' %}" aria-label="{{ site_name }}">
+        <img src="{% static 'img/logo.svg' %}" class="brand-mark" alt="" width="32" height="32">
+        <span class="sb-label">{{ site_name }}</span>
       </a>
-
-      <button class="navbar-toggler border-secondary text-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
-        <span class="navbar-toggler-icon"></span>
+      <button type="button" class="sb-collapse" id="sbCollapse" aria-label="Menyuni yig'ish" title="Menyuni yig'ish">
+        <i class="bi bi-layout-sidebar-inset"></i>
       </button>
+    </div>
 
-      <div class="collapse navbar-collapse" id="navbarMain">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
-          <li class="nav-item">
-            <a class="nav-link nav-link-custom {% if request.resolver_match.url_name == 'catalog' or request.resolver_match.url_name == 'books' %}active{% endif %}" href="{% url 'courses:catalog' %}">
-              <i class="bi bi-book me-1"></i> Kitoblar
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link nav-link-custom {% if request.resolver_match.url_name == 'paths' %}active{% endif %}" href="{% url 'courses:paths' %}">
-              <i class="bi bi-compass me-1"></i> O'quv yo'llari
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link nav-link-custom {% if request.resolver_match.url_name == 'search' %}active{% endif %}" href="{% url 'courses:search' %}">
-              <i class="bi bi-search me-1"></i> Qidiruv
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link nav-link-custom {% if 'lab' in request.path %}active{% endif %}" href="{% url 'laboratory:list' %}">
-              <i class="bi bi-cpu me-1"></i> Laboratoriya
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link nav-link-custom {% if 'vazifa' in request.path or 'sinov' in request.path %}active{% endif %}" href="{% url 'courses:homework' %}">
-              <i class="bi bi-journal-check me-1"></i> Vazifalar
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link nav-link-custom {% if request.resolver_match.url_name == 'leaderboard' %}active{% endif %}" href="{% url 'results:leaderboard' %}">
-              <i class="bi bi-trophy me-1"></i> Faollar
-            </a>
-          </li>
+    <nav class="sb-nav">
+      <div class="sb-group">O'qish</div>
+      <a class="sb-link {% if un == 'catalog' or un == 'books' or un == 'chapter_read' or un == 'book_chapter' or un == 'material_read' %}active{% endif %}" href="{% url 'courses:catalog' %}" title="Bosh sahifa">
+        <i class="bi bi-house-door"></i><span class="sb-label">Bosh sahifa</span></a>
+      <a class="sb-link {% if un == 'paths' or un == 'path_detail' %}active{% endif %}" href="{% url 'courses:paths' %}" title="O'quv yo'llari">
+        <i class="bi bi-signpost-split"></i><span class="sb-label">O'quv yo'llari</span></a>
+
+      <div class="sb-group">Amaliyot</div>
+      <a class="sb-link {% if ns == 'laboratory' %}active{% endif %}" href="{% url 'laboratory:list' %}" title="Laboratoriya">
+        <i class="bi bi-cpu"></i><span class="sb-label">Laboratoriya</span></a>
+      <a class="sb-link {% if un == 'homework' or un == 'assignment_detail' or un == 'assessments' %}active{% endif %}" href="{% url 'courses:homework' %}" title="Vazifalar va sinovlar">
+        <i class="bi bi-journal-check"></i><span class="sb-label">Vazifalar va sinovlar</span></a>
+      {% if user.is_authenticated %}
+      <a class="sb-link {% if un == 'exercises' or un == 'exercise_detail' %}active{% endif %}" href="{% url 'courses:exercises' %}" title="Mashqlar">
+        <i class="bi bi-pencil-square"></i><span class="sb-label">Mashqlar</span></a>
+      <a class="sb-link {% if ns == 'sandbox' %}active{% endif %}" href="{% url 'sandbox:terminal' %}" title="Terminal">
+        <i class="bi bi-terminal"></i><span class="sb-label">Terminal</span></a>
+      {% endif %}
+
+      <div class="sb-group">Hamjamiyat</div>
+      <a class="sb-link {% if un == 'leaderboard' %}active{% endif %}" href="{% url 'results:leaderboard' %}" title="Faollar reytingi">
+        <i class="bi bi-trophy"></i><span class="sb-label">Faollar reytingi</span></a>
+      {% if user.is_authenticated and not user.is_admin_user %}
+      <a class="sb-link {% if un == 'my_results' %}active{% endif %}" href="{% url 'results:my_results' %}" title="Natijalarim">
+        <i class="bi bi-bar-chart-line"></i><span class="sb-label">Natijalarim</span></a>
+      <a class="sb-link {% if un == 'cabinet' or un == 'profile' %}active{% endif %}" href="{% url 'accounts:cabinet' %}" title="Profil">
+        <i class="bi bi-person"></i><span class="sb-label">Profil</span></a>
+      {% endif %}
+
+      {% if user.is_authenticated and user.is_admin_user %}
+      <div class="sb-group">Boshqaruv</div>
+      <a class="sb-link {% if un == 'dashboard' or un == 'student_preview_hub' %}active{% endif %}" href="{% url 'admin_panel:dashboard' %}" title="Boshqaruv markazi">
+        <i class="bi bi-speedometer2"></i><span class="sb-label">Boshqaruv markazi</span></a>
+      <a class="sb-link {% if '/boshqaruv/kitoblar' in p %}active{% endif %}" href="{% url 'admin_panel:books_list' %}" title="Kitoblar">
+        <i class="bi bi-book"></i><span class="sb-label">Kitoblar</span></a>
+      <a class="sb-link {% if '/boshqaruv/laboratoriya' in p %}active{% endif %}" href="{% url 'admin_panel:lab_list' %}" title="Lab mashqlari">
+        <i class="bi bi-code-square"></i><span class="sb-label">Lab mashqlari</span></a>
+      <a class="sb-link {% if '/boshqaruv/vazifalar' in p %}active{% endif %}" href="{% url 'admin_panel:assignments_list' %}" title="Vazifalar">
+        <i class="bi bi-clipboard-check"></i><span class="sb-label">Vazifalar</span></a>
+      <a class="sb-link {% if '/boshqaruv/oquv-yollari' in p %}active{% endif %}" href="{% url 'admin_panel:paths_list' %}" title="O'quv yo'llari">
+        <i class="bi bi-diagram-3"></i><span class="sb-label">O'quv yo'llari</span></a>
+      <a class="sb-link {% if '/boshqaruv/topshiriqlar' in p %}active{% endif %}" href="{% url 'admin_panel:submissions_list' %}" title="Topshiriqlar">
+        <i class="bi bi-inboxes"></i><span class="sb-label">Topshiriqlar</span></a>
+      <a class="sb-link {% if '/boshqaruv/mashqlar' in p %}active{% endif %}" href="{% url 'admin_panel:exercises_list' %}" title="Mashq javoblari">
+        <i class="bi bi-chat-square-text"></i><span class="sb-label">Mashq javoblari</span></a>
+      <a class="sb-link {% if un == 'admin_stats' or un == 'reading_stats' %}active{% endif %}" href="{% url 'results:admin_stats' %}" title="Statistika">
+        <i class="bi bi-graph-up"></i><span class="sb-label">Statistika</span></a>
+      {% endif %}
+    </nav>
+
+    <div class="sb-foot">
+      {% if user.is_authenticated %}
+      <div class="dropup">
+        <button class="sb-user" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="avatar-circle">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user.full_name|default:user.phone|slice:":1"|upper }}{% endif %}</span>
+          <span class="sb-label sb-user-text">
+            <span class="d-block fw-bold text-truncate">{{ user.full_name|default:user.phone }}</span>
+            <span class="d-block small text-muted">{% if user.is_admin_user %}Administrator{% else %}{{ user.xp }} XP{% endif %}</span>
+          </span>
+          <i class="bi bi-three-dots-vertical sb-label ms-auto text-muted"></i>
+        </button>
+        <ul class="dropdown-menu">
+          {% if not user.is_admin_user %}<li><a class="dropdown-item" href="{% url 'accounts:cabinet' %}"><i class="bi bi-person me-2"></i>Profil</a></li>{% endif %}
+          {% if user.is_admin_user %}<li><a class="dropdown-item" href="{% url 'admin_panel:student_preview_hub' %}"><i class="bi bi-incognito me-2"></i>O'quvchi sinov rejimi</a></li>{% endif %}
+          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-gear me-2"></i>Sozlamalar</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form action="{% url 'accounts:logout' %}" method="post" class="m-0">{% csrf_token %}
+            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Chiqish</button></form></li>
         </ul>
+      </div>
+      {% else %}
+      <a href="{% url 'accounts:login' %}" class="btn btn-orange w-100"><i class="bi bi-box-arrow-in-right"></i><span class="sb-label">Kirish</span></a>
+      {% endif %}
+    </div>
+  </aside>
 
-        <!-- O'ng tomon: Talaba/Mehmon holati -->
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          {% if user.is_authenticated %}
-            <!-- Jonli faollar ko'rsatkichi -->
-            <a href="{% url 'results:leaderboard' %}" class="badge-custom badge-green text-decoration-none d-none d-md-inline-flex">
-              <span class="spinner-grow spinner-grow-sm text-success" style="width: 8px; height: 8px;"></span>
-              <span>Faollar: {{ active_students_count }} ta bugun</span>
+  <div class="app-shell">
+    <!-- ================= YUQORI PANEL ================= -->
+    <header class="app-topbar">
+      <a class="brand-logo d-lg-none" href="{% url 'courses:catalog' %}" aria-label="{{ site_name }}">
+        <img src="{% static 'img/logo.svg' %}" class="brand-mark" alt="" width="30" height="30">
+        <span class="brand-text">{{ site_name }}</span>
+      </a>
+      <form class="topbar-search d-none d-lg-flex" method="get" action="{% url 'courses:search' %}" role="search">
+        <i class="bi bi-search"></i>
+        <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Kitob, mashq yoki vazifa qidirish…" aria-label="Qidiruv">
+      </form>
+
+      <div class="topbar-actions">
+        <a href="{% url 'courses:search' %}" class="icon-btn d-lg-none {% if un == 'search' %}active{% endif %}" aria-label="Qidiruv" title="Qidiruv"><i class="bi bi-search"></i></a>
+
+        {% if user.is_authenticated and not user.is_admin_user %}
+          <div class="d-none d-lg-flex align-items-center gap-2">
+            {% if user.streak_days %}
+              <a href="{% url 'accounts:cabinet' %}" class="topbar-chip chip-streak" title="Ketma-ket faollik">
+                <i class="bi bi-fire"></i><span>{{ user.streak_days }} kun</span>
+              </a>
+            {% endif %}
+            <a href="{% url 'results:leaderboard' %}" class="topbar-chip chip-xp" title="Faollar reytingi">
+              <i class="bi bi-lightning-charge-fill"></i><span>{{ user.xp }} XP</span>
             </a>
+          </div>
+        {% elif user.is_authenticated and user.is_admin_user %}
+          <a href="{% url 'admin_panel:dashboard' %}" class="topbar-chip chip-admin d-none d-lg-inline-flex" title="Boshqaruv markazi">
+            <i class="bi bi-shield-check"></i><span>Boshqaruv</span>
+          </a>
+        {% endif %}
 
-            <!-- Shaxsiy natijalar -->
-            <a href="{% url 'results:my_results' %}" class="nav-link-custom text-decoration-none">
-              <i class="bi bi-clock-history me-1"></i> Natijalarim
-            </a>
+        <button type="button" class="theme-switch-btn" id="themeToggle" aria-label="Mavzuni almashtirish" title="Yorug' / qorong'i mavzu">
+          <span class="ts-icon-wrap" aria-hidden="true">
+            <i class="bi bi-moon-stars-fill ts-moon"></i>
+            <i class="bi bi-sun-fill ts-sun"></i>
+          </span>
+          <span class="ts-label d-none d-md-inline">
+            <span class="ts-text-dark">Yorug'</span>
+            <span class="ts-text-light">Tungi</span>
+          </span>
+        </button>
 
-            <!-- Kabinet -->
-            <a href="{% url 'accounts:cabinet' %}" class="btn btn-sm btn-secondary-custom">
-              <i class="bi bi-grid-fill me-1"></i> Kabinet
-            </a>
+        {% if not user.is_authenticated %}
+          <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-secondary-custom d-none d-sm-inline-flex"><i class="bi bi-box-arrow-in-right"></i> Kirish</a>
+          <a href="{% url 'accounts:register' %}" class="btn btn-sm btn-orange topbar-cta"><i class="bi bi-person-plus"></i> Ro'yxatdan o'tish</a>
+        {% endif %}
 
-            <!-- Profil menyusi -->
-            <div class="dropdown">
-              <button class="btn btn-sm btn-secondary-custom dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown">
-                <i class="bi bi-person-circle"></i>
-                <span class="d-none d-sm-inline">{{ user.full_name|default:user.phone }}</span>
-                <span class="badge bg-warning text-dark ms-1">{{ user.xp }} XP</span>
-              </button>
-              <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end border-secondary shadow">
-                <li><h6 class="dropdown-header text-muted">{{ user.phone }}</h6></li>
-                <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-gear me-2"></i> Sozlamalar</a></li>
-                {% if user.is_admin_user %}
-                  <li><hr class="dropdown-divider border-secondary"></li>
-                  <li><h6 class="dropdown-header text-warning"><i class="bi bi-shield-lock me-1"></i> Boshqaruv</h6></li>
-                  <li><a class="dropdown-item" href="{% url 'admin_panel:dashboard' %}"><i class="bi bi-speedometer2 me-2 text-warning"></i> Boshqaruv Markazi</a></li>
-                  <li><a class="dropdown-item" href="{% url 'admin_panel:books_list' %}"><i class="bi bi-book me-2 text-primary"></i> Kitoblar & Boblar</a></li>
-                  <li><a class="dropdown-item" href="{% url 'admin_panel:lab_list' %}"><i class="bi bi-cpu me-2 text-warning"></i> Laboratoriya</a></li>
-                  <li><a class="dropdown-item" href="{% url 'admin_panel:assignments_list' %}"><i class="bi bi-journal-check me-2 text-success"></i> Vazifa & Sinovlar</a></li>
-                  <li><a class="dropdown-item" href="{% url 'results:admin_stats' %}"><i class="bi bi-bar-chart-fill me-2 text-info"></i> Statistika & Hisobot</a></li>
-                  <li><a class="dropdown-item" href="/admin/"><i class="bi bi-sliders me-2 text-light"></i> Django Admin</a></li>
-                {% endif %}
-                <li><hr class="dropdown-divider border-secondary"></li>
-                <li>
-                  <form action="{% url 'accounts:logout' %}" method="post" class="px-2 py-1">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">
-                      <i class="bi bi-box-arrow-right me-1"></i> Chiqish
-                    </button>
-                  </form>
-                </li>
-              </ul>
-            </div>
+        <button type="button" class="icon-btn d-lg-none {% if un == 'exercises' or un == 'exercise_detail' or un == 'leaderboard' or ns == 'sandbox' %}active{% endif %}"
+                data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-controls="mobileMenu" aria-label="Menyu" title="Menyu">
+          <i class="bi bi-list"></i>
+        </button>
+      </div>
+    </header>
 
-          {% else %}
-            <!-- Mehmon holatida -->
-            <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-orange">
-              <i class="bi bi-box-arrow-in-right me-1"></i> Kirish
-            </a>
-          {% endif %}
-        </div>
+    {% if is_teacher_preview %}
+    <div class="preview-banner">
+      <div><i class="bi bi-incognito me-1"></i>O'quvchi sinov rejimi: natijalar reyting va baholashga yozilmaydi.</div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'admin_panel:student_preview_hub' %}" class="btn btn-sm btn-dark">Ro'yxat</a>
+        <form method="post" action="{% url 'admin_panel:toggle_preview_mode' %}" class="d-inline">{% csrf_token %}
+          <input type="hidden" name="mode" value="off">
+          <button type="submit" class="btn btn-sm btn-light">Rejimdan chiqish</button>
+        </form>
       </div>
     </div>
-  </nav>
+    {% endif %}
 
-  <!-- Bildirishnomalar (Flash Messages) -->
-  <div class="container-fluid px-3 px-lg-4 mt-3">
     {% if messages %}
+    <div class="container-fluid px-3 px-lg-4 mt-3 toast-stack" role="status">
       {% for message in messages %}
-        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show border-0 bg-dark text-light border-start border-4 border-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">
-          <i class="bi {% if message.tags == 'success' %}bi-check-circle-fill text-success{% elif message.tags == 'error' %}bi-exclamation-triangle-fill text-danger{% else %}bi-info-circle-fill text-info{% endif %} me-2"></i>
-          {{ message }}
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show d-flex align-items-start gap-2 mb-2">
+          <i class="bi {% if message.tags == 'success' %}bi-check-circle-fill text-success{% elif message.tags == 'error' %}bi-x-octagon-fill text-danger{% elif message.tags == 'warning' %}bi-exclamation-triangle-fill text-warning{% else %}bi-info-circle-fill text-info{% endif %} mt-1"></i>
+          <div class="flex-grow-1">{{ message }}</div>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Yopish"></button>
         </div>
       {% endfor %}
+    </div>
     {% endif %}
+
+    <main id="mainContent" class="flex-grow-1">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer d-none d-lg-block">
+      <div class="container-fluid px-4 d-flex justify-content-between align-items-center gap-3">
+        <span class="text-muted small">© {{ current_year }} {{ site_name }} · {{ site_tagline }}</span>
+        <span class="text-muted small"><i class="bi bi-shield-check"></i> Kod izolyatsiyalangan muhitda bajariladi</span>
+      </div>
+    </footer>
   </div>
 
-  <!-- Asosiy Kontent -->
-  <main class="flex-grow-1">
-    {% block content %}{% endblock %}
-  </main>
+  <!-- ================= TELEFON: PASTKI NAVIGATSIYA (Telegram suzuvchi kapsula uslubida) ================= -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Asosiy bo'limlar">
+    <span class="bn-indicator" aria-hidden="true"></span>
+    {% if un == 'catalog' or un == 'books' or un == 'chapter_read' or un == 'book_chapter' or un == 'material_read' %}
+      <a href="{% url 'courses:catalog' %}" class="active" aria-current="page"><i class="bi bi-house-door-fill"></i><span class="bn-label">Bosh sahifa</span></a>
+    {% else %}
+      <a href="{% url 'courses:catalog' %}"><i class="bi bi-house-door"></i><span class="bn-label">Bosh sahifa</span></a>
+    {% endif %}
+    {% if un == 'paths' or un == 'path_detail' %}
+      <a href="{% url 'courses:paths' %}" class="active" aria-current="page"><i class="bi bi-signpost-split-fill"></i><span class="bn-label">Yo'llar</span></a>
+    {% else %}
+      <a href="{% url 'courses:paths' %}"><i class="bi bi-signpost-split"></i><span class="bn-label">Yo'llar</span></a>
+    {% endif %}
+    {% if ns == 'laboratory' %}
+      <a href="{% url 'laboratory:list' %}" class="active" aria-current="page"><i class="bi bi-cpu-fill"></i><span class="bn-label">Lab</span></a>
+    {% else %}
+      <a href="{% url 'laboratory:list' %}"><i class="bi bi-cpu"></i><span class="bn-label">Lab</span></a>
+    {% endif %}
+    {% if un == 'homework' or un == 'assignment_detail' or un == 'assessments' %}
+      <a href="{% url 'courses:homework' %}" class="active" aria-current="page"><i class="bi bi-journal-check"></i><span class="bn-label">Vazifalar</span></a>
+    {% else %}
+      <a href="{% url 'courses:homework' %}"><i class="bi bi-journal-text"></i><span class="bn-label">Vazifalar</span></a>
+    {% endif %}
+    {% if user.is_authenticated and user.is_admin_user %}
+      {% if ns == 'admin_panel' or un == 'admin_stats' %}
+        <a href="{% url 'admin_panel:dashboard' %}" class="active" aria-current="page"><i class="bi bi-speedometer2"></i><span class="bn-label">Boshqaruv</span></a>
+      {% else %}
+        <a href="{% url 'admin_panel:dashboard' %}"><i class="bi bi-speedometer2"></i><span class="bn-label">Boshqaruv</span></a>
+      {% endif %}
+    {% elif user.is_authenticated %}
+      {% if un == 'cabinet' or un == 'profile' or un == 'my_results' %}
+        <a href="{% url 'accounts:cabinet' %}" class="active" aria-current="page">{% if user.avatar %}<span class="bn-avatar"><img src="{{ user.avatar.url }}" alt=""></span>{% else %}<i class="bi bi-person-fill"></i>{% endif %}<span class="bn-label">Profil</span></a>
+      {% else %}
+        <a href="{% url 'accounts:cabinet' %}">{% if user.avatar %}<span class="bn-avatar"><img src="{{ user.avatar.url }}" alt=""></span>{% else %}<i class="bi bi-person"></i>{% endif %}<span class="bn-label">Profil</span></a>
+      {% endif %}
+    {% else %}
+      {% if un == 'login' or un == 'register' %}
+        <a href="{% url 'accounts:login' %}" class="active" aria-current="page"><i class="bi bi-person-circle"></i><span class="bn-label">Kirish</span></a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}"><i class="bi bi-person-circle"></i><span class="bn-label">Kirish</span></a>
+      {% endif %}
+    {% endif %}
+  </nav>
 
-  <!-- Footer -->
-  <footer class="mt-auto py-4 border-top border-secondary" style="background-color: #080c14;">
-    <div class="container-fluid px-3 px-lg-4">
-      <div class="row align-items-center">
-        <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
-          <span class="brand-font fw-bold fs-6">PySphere Universitet Masofaviy Ta'lim Platformasi</span>
-          <p class="text-muted small mb-0 mt-1">Universitetning ichki ta'lim jarayonlari, laboratoriya va baholash tizimi.</p>
-        </div>
-        <div class="col-md-6 text-center text-md-end">
-          <div class="d-flex justify-content-center justify-content-md-end gap-3 text-muted small">
-            <a href="{% url 'courses:catalog' %}" class="text-muted text-decoration-none">Kitoblar</a>
-            <a href="{% url 'laboratory:list' %}" class="text-muted text-decoration-none">Laboratoriya</a>
-            <a href="{% url 'courses:paths' %}" class="text-muted text-decoration-none">O'quv yo'llari</a>
-            <a href="{% url 'results:leaderboard' %}" class="text-muted text-decoration-none">Faollar</a>
-          </div>
-        </div>
+  <!-- ================= TELEFON: MENYU (qolgan bo'limlar) ================= -->
+  <div class="offcanvas offcanvas-bottom mobile-sheet" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel">
+    <div class="sheet-handle"></div>
+    <div class="offcanvas-header pb-2 pt-2">
+      <h2 class="offcanvas-title h5" id="mobileMenuLabel">Menyu</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Yopish"></button>
+    </div>
+    <div class="offcanvas-body pt-0">
+      {% if user.is_authenticated %}
+      <a class="sheet-profile" href="{% if user.is_admin_user %}{% url 'admin_panel:dashboard' %}{% else %}{% url 'accounts:cabinet' %}{% endif %}">
+        <span class="avatar-circle">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user.full_name|default:user.phone|slice:":1"|upper }}{% endif %}</span>
+        <span class="flex-grow-1 min-w-0">
+          <span class="d-block fw-bold text-truncate">{{ user.full_name|default:user.phone }}</span>
+          <span class="d-block small text-muted">{% if user.is_admin_user %}Administrator{% else %}{{ user.xp }} XP · {{ user.streak_days|default:0 }} kun ketma-ket{% endif %}</span>
+        </span>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </a>
+      {% endif %}
+      <div class="sheet-grid mb-3">
+        {% if user.is_authenticated %}
+        <a class="sheet-tile {% if un == 'exercises' or un == 'exercise_detail' %}active{% endif %}" href="{% url 'courses:exercises' %}"><span class="tile-ico ico-violet"><i class="bi bi-pencil-fill"></i></span>Mashqlar</a>
+        <a class="sheet-tile {% if ns == 'sandbox' %}active{% endif %}" href="{% url 'sandbox:terminal' %}"><span class="tile-ico ico-slate"><i class="bi bi-terminal-fill"></i></span>Terminal</a>
+        {% endif %}
+        <a class="sheet-tile {% if un == 'leaderboard' %}active{% endif %}" href="{% url 'results:leaderboard' %}"><span class="tile-ico ico-amber"><i class="bi bi-trophy-fill"></i></span>Reyting</a>
+        <a class="sheet-tile {% if un == 'search' %}active{% endif %}" href="{% url 'courses:search' %}"><span class="tile-ico ico-sky"><i class="bi bi-search"></i></span>Qidiruv</a>
+        {% if user.is_authenticated and not user.is_admin_user %}
+        <a class="sheet-tile {% if un == 'my_results' %}active{% endif %}" href="{% url 'results:my_results' %}"><span class="tile-ico ico-green"><i class="bi bi-bar-chart-fill"></i></span>Natijalarim</a>
+        {% endif %}
+        <a class="sheet-tile" href="{% url 'courses:catalog' %}#sectionsList"><span class="tile-ico ico-indigo"><i class="bi bi-book-fill"></i></span>Kitoblar</a>
+      </div>
+      {% if user.is_authenticated and user.is_admin_user %}
+      <div class="sheet-list mb-3">
+        <a href="{% url 'admin_panel:books_list' %}"><span class="list-ico ico-indigo"><i class="bi bi-book"></i></span>Kitoblar<i class="bi bi-chevron-right chev"></i></a>
+        <a href="{% url 'admin_panel:lab_list' %}"><span class="list-ico ico-amber"><i class="bi bi-code-square"></i></span>Lab mashqlari<i class="bi bi-chevron-right chev"></i></a>
+        <a href="{% url 'admin_panel:assignments_list' %}"><span class="list-ico ico-rose"><i class="bi bi-clipboard-check"></i></span>Vazifalar<i class="bi bi-chevron-right chev"></i></a>
+        <a href="{% url 'admin_panel:paths_list' %}"><span class="list-ico ico-teal"><i class="bi bi-diagram-3"></i></span>O'quv yo'llari<i class="bi bi-chevron-right chev"></i></a>
+        <a href="{% url 'admin_panel:submissions_list' %}"><span class="list-ico ico-sky"><i class="bi bi-inbox-fill"></i></span>Topshiriqlar<i class="bi bi-chevron-right chev"></i></a>
+        <a href="{% url 'admin_panel:exercises_list' %}"><span class="list-ico ico-violet"><i class="bi bi-chat-square-text-fill"></i></span>Mashq javoblari<i class="bi bi-chevron-right chev"></i></a>
+        <a href="{% url 'results:admin_stats' %}"><span class="list-ico ico-green"><i class="bi bi-graph-up"></i></span>Statistika<i class="bi bi-chevron-right chev"></i></a>
+        <a href="{% url 'admin_panel:student_preview_hub' %}"><span class="list-ico ico-slate"><i class="bi bi-incognito"></i></span>O'quvchi sinov rejimi<i class="bi bi-chevron-right chev"></i></a>
+      </div>
+      {% endif %}
+      <div class="sheet-list">
+        {% if user.is_authenticated %}
+          <a href="{% url 'accounts:profile' %}"><span class="list-ico ico-slate"><i class="bi bi-gear-fill"></i></span>Sozlamalar<i class="bi bi-chevron-right chev"></i></a>
+        {% else %}
+          <a href="{% url 'accounts:login' %}"><span class="list-ico ico-indigo"><i class="bi bi-box-arrow-in-right"></i></span>Kirish<i class="bi bi-chevron-right chev"></i></a>
+          <a href="{% url 'accounts:register' %}"><span class="list-ico ico-green"><i class="bi bi-person-plus-fill"></i></span>Ro'yxatdan o'tish<i class="bi bi-chevron-right chev"></i></a>
+        {% endif %}
+        <button type="button" class="js-theme-toggle"><span class="list-ico ico-indigo"><i class="bi bi-circle-half"></i></span><span class="js-theme-sheet-label">Yorug' / qorong'i mavzu</span></button>
+        {% if user.is_authenticated %}
+          <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}
+            <button type="submit" class="text-danger"><span class="list-ico ico-rose"><i class="bi bi-box-arrow-right"></i></span>Chiqish</button>
+          </form>
+        {% endif %}
       </div>
     </div>
-  </footer>
+  </div>
 
-  <!-- Bootstrap 5 JS -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'js/shell.js' %}?v={{ asset_version }}"></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>
+{% endwith %}

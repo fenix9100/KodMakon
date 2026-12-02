@@ -1,55 +1,65 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}{{ task.title }} — Laboratoriya — PySphere Universiteti{% endblock %}
+{% block title %}{{ task.title }} — Laboratoriya — {{ site_name }}{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/lab.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/codemirror/material-darker.min.css' %}">
+<link rel="stylesheet" href="{% static 'css/lab.css' %}?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
 <div class="container-fluid px-3 px-lg-4">
   {% csrf_token %}
-  <div class="lab-container">
-    
-    <!-- ============================================================== -->
-    <!-- CHAP PANEL: Shart, Misollar, Sxema va Namuna Yechim           -->
-    <!-- ============================================================== -->
-    <div class="lab-left-pane">
-      <div class="card-pysphere h-100 d-flex flex-column">
-        <!-- Chap Tablar: Masala vs Namuna Yechim -->
-        <div class="panel-tabs">
-          <button type="button" class="panel-tab-btn active" id="tabMasala">
+  {% if not runtime_ok %}
+  <div class="alert alert-warning py-2 small mb-3"><i class="bi bi-gear-wide-connected me-1"></i>{{ task.language.name }} uchun serverda ijro muhiti hozircha ulanmagan. Kodni yozishingiz mumkin, lekin tekshiruv ishlamaydi va urinishlaringiz hisoblanmaydi.</div>
+  {% endif %}
+  {% if is_preview %}
+  <div class="alert alert-warning py-2 small mb-3"><i class="bi bi-eye me-1"></i>O'qituvchi sinov rejimi: natijalar reyting va statistikaga yozilmaydi.</div>
+  {% endif %}
+  <div class="lab-jump mobile-only" role="tablist" aria-label="Bo'limlar">
+    <a href="#labTaskPane"><i class="bi bi-file-text"></i> Masala</a>
+    <a href="#labEditorPane"><i class="bi bi-code-slash"></i> Kod</a>
+    <a href="#btnRun" onclick="var b=document.getElementById('tabBtnResults');if(b)b.click();"><i class="bi bi-terminal"></i> Natija</a>
+  </div>
+  <div class="lab-container"
+       id="labRoot"
+       data-slug="{{ task.slug }}"
+       data-format="{{ task.task_format }}"
+       data-mode="{{ editor_mode }}"
+       data-user="{{ user.pk }}"
+       data-execute-url="{% url 'laboratory:execute' task.slug %}"
+       data-solution-url="{% url 'laboratory:reveal_solution' task.slug %}">
+
+    <!-- CHAP PANEL: Shart va Namuna yechim -->
+    <div class="lab-left-pane" id="labTaskPane">
+      <div class="app-card h-100 d-flex flex-column">
+        <div class="panel-tabs" role="tablist">
+          <button type="button" class="panel-tab-btn active" id="tabMasala" role="tab">
             <i class="bi bi-file-text me-1"></i> Masala
           </button>
-          <button type="button" class="panel-tab-btn" id="tabNamuna">
+          <button type="button" class="panel-tab-btn" id="tabNamuna" role="tab">
             <i class="bi bi-lightbulb me-1"></i> Namuna yechim
-            {% if not can_view_solution %}
-              <span class="badge bg-secondary ms-1 small" style="font-size: 0.65rem;"><i class="bi bi-lock-fill"></i> Qulflangan</span>
-            {% else %}
-              <span class="badge bg-success ms-1 small" style="font-size: 0.65rem;"><i class="bi bi-unlock-fill"></i> Ochiq</span>
+            {% if solution_visible %}
+              <span class="badge bg-success ms-1" style="font-size: 0.65rem;"><i class="bi bi-unlock-fill"></i></span>
+            {% elif not can_reveal_solution %}
+              <span class="badge bg-secondary ms-1" style="font-size: 0.65rem;"><i class="bi bi-lock-fill"></i></span>
             {% endif %}
           </button>
         </div>
 
-        <!-- 1. Masala Sharti Bo'limi -->
         <div id="contentMasala" class="flex-grow-1">
-          <!-- Sarlavha va Teglar -->
           <div class="mb-3">
-            <div class="d-flex justify-content-between align-items-center mb-1">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
               <h4 class="fw-bold brand-font mb-0">{{ task.title }}</h4>
-              {% if is_solved %}
-                <span class="badge bg-success"><i class="bi bi-check-circle-fill"></i> Yechilgan</span>
-              {% endif %}
+              <span id="solvedBadge" class="badge bg-success {% if not is_solved %}d-none{% endif %}"><i class="bi bi-check-circle-fill"></i> Yechilgan</span>
             </div>
-
             <div class="d-flex gap-2 flex-wrap mt-2">
               <span class="badge-custom badge-dark">{{ task.language.name }}</span>
-              <span class="badge-custom {% if task.difficulty == 'easy' %}badge-green{% elif task.difficulty == 'medium' %}badge-orange{% else %}badge-dark text-danger{% endif %}">
-                {{ task.get_difficulty_display }}
-              </span>
+              <span class="badge-custom {% if task.difficulty == 'easy' %}badge-green{% elif task.difficulty == 'medium' %}badge-orange{% else %}badge-red{% endif %}">{{ task.get_difficulty_display }}</span>
+              {% if task.topic %}<span class="badge-custom badge-dark">{{ task.topic }}</span>{% endif %}
               <span class="badge-custom badge-blue">{{ task.get_task_format_display }}</span>
               <span class="badge-custom badge-orange">+{{ task.xp_reward }} XP</span>
-              
               {% if task.chapter %}
               <a href="{% url 'courses:chapter_read' task.chapter.book.slug task.chapter.slug %}" class="badge-custom badge-dark text-decoration-none text-warning">
                 <i class="bi bi-book me-1"></i> Kitobda: {{ task.chapter.chapter_number }}-bob
@@ -58,82 +68,75 @@
             </div>
           </div>
 
-          <!-- Masala Matni -->
-          <div class="text-light small mb-4" style="line-height: 1.7; white-space: pre-wrap;">{{ task.description }}</div>
+          <div class="task-description text-light small mb-4">{{ task.description|linebreaks }}</div>
 
-          <!-- Agar SQL bo'lsa: Sxema Ko'ruvchi (Schema Viewer) -->
+          {% if task.task_format == 'fill_blank' %}
+          <div class="mb-3 p-2 rounded bg-dark border border-info small text-info">
+            <i class="bi bi-input-cursor-text me-1"></i>Muharrirdagi <code>___</code> belgilarini kerakli kod bilan almashtiring.
+          </div>
+          {% elif task.task_format == 'find_bug' %}
+          <div class="mb-3 p-2 rounded bg-dark border border-info small text-info">
+            <i class="bi bi-bug me-1"></i>Muharrirdagi kodda xato bor. Uni toping va tuzating.
+          </div>
+          {% elif task.task_format == 'write_test' %}
+          <div class="mb-3 p-2 rounded bg-dark border border-info small text-info">
+            <i class="bi bi-ui-checks me-1"></i>Har bir tekshiruvni <code>assert</code> bilan yozing. Testlaringiz to'g'ri funksiyada <strong>o'tishi</strong>, xato variantlarda esa <strong>yiqilishi</strong> kerak.
+          </div>
+          {% endif %}
+
+          {% if task.required_function_name or task.forbidden_constructs %}
+          <div class="mb-4 p-3 rounded bg-dark border border-info small">
+            <div class="fw-bold text-info mb-1"><i class="bi bi-shield-check me-1"></i>Kod talablari:</div>
+            {% if task.required_function_name %}
+              <div class="text-light">• Funksiya: <code class="text-warning">def {{ task.required_function_name }}(...)</code> — natijani <code>return</code> bilan qaytaring (print emas).</div>
+            {% endif %}
+            {% if task.forbidden_constructs %}
+              <div class="text-light">• Taqiqlangan: <code class="text-danger">{{ task.forbidden_constructs }}</code></div>
+            {% endif %}
+          </div>
+          {% endif %}
+
           {% if is_sql and task.sql_schema_info %}
           <div class="mb-4 p-3 rounded bg-dark border border-secondary">
-            <div class="d-flex align-items-center text-info fw-bold small mb-2">
-              <i class="bi bi-database me-2"></i>Bazadagi jadvallar va tuzilmasi:
-            </div>
+            <div class="text-info fw-bold small mb-2"><i class="bi bi-database me-2"></i>Bazadagi jadvallar:</div>
             <pre class="font-code small text-warning mb-0" style="white-space: pre-wrap;">{{ task.sql_schema_info }}</pre>
           </div>
           {% endif %}
 
-          <!-- Misollar Jadvali (Examples) -->
           {% if visible_tests %}
           <div class="mb-4">
-            <h6 class="fw-bold text-secondary small text-uppercase mb-2">Misollar:</h6>
-            <div class="table-responsive-custom">
-              <table class="table-custom small">
-                <thead>
-                  <tr>
-                    <th style="width: 50%;">Kirish (stdin)</th>
-                    <th>Chiqishi kerak (stdout)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for tc in visible_tests %}
-                  <tr>
-                    <td><code>{{ tc.stdin|default:"(bo'sh)"|linebreaksbr }}</code></td>
-                    <td><code>{{ tc.expected_output|linebreaksbr }}</code></td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
+            <h6 class="fw-bold text-secondary small text-uppercase mb-2">Misollar</h6>
+            {% for tc in visible_tests %}
+            <div class="example-card mb-2">
+              <div class="row g-2">
+                <div class="col-sm-6">
+                  <div class="text-secondary" style="font-size: 0.72rem;">{% if task.required_function_name %}Argumentlar{% else %}Kirish (stdin){% endif %}</div>
+                  <pre class="example-pre">{{ tc.stdin|default:"(bo'sh)" }}</pre>
+                </div>
+                <div class="col-sm-6">
+                  <div class="text-secondary" style="font-size: 0.72rem;">{% if task.required_function_name %}Qaytishi kerak{% else %}Chiqishi kerak{% endif %}</div>
+                  <pre class="example-pre">{{ tc.expected_output }}</pre>
+                </div>
+              </div>
             </div>
-            <p class="text-secondary small mt-2" style="font-size: 0.8rem;">
-              <i class="bi bi-info-circle me-1 text-info"></i>Testlarning {{ visible_tests|length }} tasi ochiq ko'rinadi. "Yuborish" esa yashirin testlarni ham tekshiradi.
+            {% endfor %}
+            <p class="text-secondary small mt-2 mb-0" style="font-size: 0.8rem;">
+              <i class="bi bi-info-circle me-1 text-info"></i>Testlarning {{ visible_tests|length }} tasi ko'rinadi{% if hidden_tests_count %}, {{ hidden_tests_count }} tasi yashirin{% endif %}: «Yuborish» hammasini tekshiradi.
             </p>
           </div>
           {% endif %}
 
-          <!-- Maslahatlar (Hints) -->
           {% if task.hint_1 or task.hint_2 %}
           <div class="mb-3">
-            <div class="d-flex gap-2">
-              {% if task.hint_1 %}
-              <button class="btn btn-sm btn-secondary-custom" type="button" data-bs-toggle="collapse" data-bs-target="#hint1">
-                <i class="bi bi-lightbulb me-1"></i> 1-maslahat
-              </button>
-              {% endif %}
-              {% if task.hint_2 %}
-              <button class="btn btn-sm btn-secondary-custom" type="button" data-bs-toggle="collapse" data-bs-target="#hint2">
-                <i class="bi bi-lightbulb me-1"></i> 2-maslahat
-              </button>
-              {% endif %}
+            <div class="d-flex gap-2 flex-wrap">
+              {% if task.hint_1 %}<button class="btn btn-sm btn-secondary-custom" type="button" data-bs-toggle="collapse" data-bs-target="#hint1"><i class="bi bi-lightbulb me-1"></i> 1-maslahat</button>{% endif %}
+              {% if task.hint_2 %}<button class="btn btn-sm btn-secondary-custom" type="button" data-bs-toggle="collapse" data-bs-target="#hint2"><i class="bi bi-lightbulb me-1"></i> 2-maslahat</button>{% endif %}
             </div>
-
-            {% if task.hint_1 %}
-            <div class="collapse mt-2" id="hint1">
-              <div class="p-2 rounded bg-dark border border-secondary text-warning small">
-                {{ task.hint_1 }}
-              </div>
-            </div>
-            {% endif %}
-
-            {% if task.hint_2 %}
-            <div class="collapse mt-2" id="hint2">
-              <div class="p-2 rounded bg-dark border border-secondary text-info small">
-                {{ task.hint_2 }}
-              </div>
-            </div>
-            {% endif %}
+            {% if task.hint_1 %}<div class="collapse mt-2" id="hint1"><div class="p-2 rounded bg-dark border border-secondary text-warning small">{{ task.hint_1 }}</div></div>{% endif %}
+            {% if task.hint_2 %}<div class="collapse mt-2" id="hint2"><div class="p-2 rounded bg-dark border border-secondary text-info small">{{ task.hint_2 }}</div></div>{% endif %}
           </div>
           {% endif %}
 
-          <!-- Keyingi masala tugmasi -->
           {% if next_task %}
           <div class="mt-auto pt-3 border-top border-secondary text-end">
             <a href="{% url 'laboratory:detail' next_task.slug %}" class="text-warning text-decoration-none small">
@@ -143,122 +146,159 @@
           {% endif %}
         </div>
 
-        <!-- 2. Namuna Yechim Bo'limi -->
         <div id="contentNamuna" class="d-none flex-grow-1">
           <div id="namunaSolutionBox">
-            {% if can_view_solution %}
-              <div class="alert alert-success border-success bg-dark text-success small mb-3">
-                <i class="bi bi-unlock-fill me-1"></i> Namuna yechim ochiq!
+            {% if solution_visible %}
+              <pre class="p-3 rounded bg-black text-light border border-secondary font-code small mb-0">{{ task.sample_solution|default:"(Namuna yechim kiritilmagan)" }}</pre>
+            {% elif can_reveal_solution %}
+              <div class="p-4 rounded bg-dark border border-warning text-center">
+                <div class="fs-2 text-warning mb-2"><i class="bi bi-unlock"></i></div>
+                <h6 class="fw-bold text-light">Namuna yechimni ochishingiz mumkin</h6>
+                <p class="text-muted small mb-3">Diqqat: masalani hali yechmagansiz. Yechimni ko'rsangiz, keyin to'g'ri topshirganingizda <strong class="text-warning">XP berilmaydi</strong>.</p>
+                <button type="button" id="btnRevealSolution" class="btn btn-sm btn-outline-warning"><i class="bi bi-eye me-1"></i> Yechimni ko'rish</button>
               </div>
-              <pre class="p-3 rounded bg-black text-light border border-secondary font-code small">{{ task.sample_solution }}</pre>
             {% else %}
               <div class="p-4 rounded bg-dark border border-secondary text-center py-5">
                 <div class="fs-1 text-muted mb-3"><i class="bi bi-lock-fill"></i></div>
                 <h6 class="fw-bold text-light mb-2">Namuna yechim hozircha yopiq</h6>
                 <p class="text-muted small mb-3" style="max-width: 450px; margin: 0 auto;">
-                  Namuna yechim masalani to'g'ri yechganingizdan keyin yoki kamida 3 marta topshirib ko'rganingizdan keyin ochiladi.
+                  Masalani yechganingizdan keyin yoki kamida {{ unlock_attempts }} marta yuborganingizdan keyin ochiladi.
                 </p>
-                <div class="badge-custom badge-orange">
-                  Sizning urinishlaringiz soni: {{ attempts_count }} / 3
-                </div>
+                <div class="badge-custom badge-orange">Urinishlar: <span class="js-attempts">{{ attempts_count }}</span> / {{ unlock_attempts }}</div>
               </div>
             {% endif %}
           </div>
         </div>
-
       </div>
     </div>
 
-    <!-- ============================================================== -->
-    <!-- O'NG PANEL: Kod Muharriri, Tugmalar, Testlar va Natijalar       -->
-    <!-- ============================================================== -->
+    <!-- O'NG PANEL -->
     <div class="lab-right-pane">
-      <div class="card-pysphere p-0 d-flex flex-column h-100">
-        
-        <!-- Muharrir Toolbar -->
-        <div class="editor-toolbar">
+      <div class="app-card p-0 overflow-hidden d-flex flex-column h-100">
+
+        {% if task.task_format == 'predict_output' %}
+        <div class="p-3 border-bottom border-secondary">
+          <div class="text-secondary small fw-bold mb-2"><i class="bi bi-code-slash me-1"></i>Kod (ishga tushirmasdan o'qing):</div>
+          <pre class="p-3 rounded bg-black text-light border border-secondary font-code small mb-3">{{ task.starter_code }}</pre>
+          <label for="answerInput" class="form-label text-secondary small fw-bold">Ekranga aniq nima chiqadi? Har bir print yangi qatorda.</label>
+          <textarea id="answerInput" class="form-control form-control-custom font-code" rows="4" spellcheck="false" placeholder="Javobingiz..."></textarea>
+        </div>
+
+        {% elif task.task_format == 'multiple_choice' %}
+        <div class="p-3 border-bottom border-secondary">
+          <div class="text-secondary small fw-bold mb-2">
+            {% if multi_answer %}Bir nechta to'g'ri javob bor: hammasini belgilang.{% else %}Bitta to'g'ri javobni tanlang.{% endif %}
+          </div>
+          <div class="d-flex flex-column gap-2" id="choiceList">
+            {% for num, text in choice_options %}
+            <label class="choice-option">
+              <input type="{% if multi_answer %}checkbox{% else %}radio{% endif %}" name="choice" value="{{ num }}" class="form-check-input me-2">
+              <span>{{ text }}</span>
+            </label>
+            {% empty %}
+            <div class="text-muted small">Variantlar hali kiritilmagan.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% elif task.task_format == 'reorder' %}
+        <div class="p-3 border-bottom border-secondary">
+          <div class="text-secondary small fw-bold mb-2">Qatorlarni to'g'ri tartibga keltiring (tugmalar yoki sudrab olib borish orqali):</div>
+          <ol class="reorder-list list-unstyled mb-0" id="reorderList">
+            {% for line in reorder_lines %}
+            <li class="reorder-item" draggable="true" data-id="{{ line.id }}">
+              <span class="reorder-handle"><i class="bi bi-grip-vertical"></i></span>
+              <code class="flex-grow-1 reorder-code">{{ line.text }}</code>
+              <span class="d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 js-up" aria-label="Yuqoriga"><i class="bi bi-arrow-up"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1 js-down" aria-label="Pastga"><i class="bi bi-arrow-down"></i></button>
+              </span>
+            </li>
+            {% endfor %}
+          </ol>
+        </div>
+
+        {% else %}
+        <div data-theme="dark" class="editor-toolbar" id="labEditorPane">
           <div class="d-flex align-items-center gap-2">
             <span class="badge bg-dark border border-secondary text-warning fw-bold">{{ task.language.name }}</span>
-            <select id="fontSizeSelect" class="form-select form-select-sm bg-dark text-light border-secondary" style="width: 85px;">
+            <select id="fontSizeSelect" class="form-select form-select-sm bg-dark text-light border-secondary" style="width: 85px;" aria-label="Shrift o'lchami">
               <option value="13px">13px</option>
               <option value="14px" selected>14px</option>
               <option value="16px">16px</option>
               <option value="18px">18px</option>
             </select>
+            <span id="draftStatus" class="text-secondary small d-none d-md-inline"></span>
           </div>
-
-          <button type="button" id="btnReset" class="btn btn-sm btn-outline-secondary text-light">
-            <i class="bi bi-arrow-counterclockwise me-1"></i> Qayta boshlash
-          </button>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" id="btnReset" class="btn btn-sm btn-outline-secondary text-light" title="Boshlang'ich shablonga qaytarish">
+              <i class="bi bi-arrow-counterclockwise"></i><span class="d-none d-sm-inline ms-1">Qayta boshlash</span>
+            </button>
+          </div>
         </div>
-
-        <!-- Kod Matni Maydoni (IDE / Code Editor) -->
         <div class="editor-wrapper flex-grow-1">
-          <textarea id="codeEditor" 
-                    class="code-editor-textarea" 
-                    data-slug="{{ task.slug }}" 
-                    data-starter="{{ task.starter_code }}" 
-                    spellcheck="false" 
+          <textarea id="codeEditor" class="code-editor-textarea" spellcheck="false"
                     placeholder="Kodingizni shu yerga yozing...">{{ current_code }}</textarea>
+          {{ task.starter_code|json_script:"starterCode" }}
         </div>
+        {% endif %}
 
-        <!-- Boshqaruv Tugmalari (Run vs Submit) -->
         <div class="lab-actions-bar">
-          <div class="d-flex gap-2">
-            <!-- Yuritish (Run) -->
-            <button type="button" id="btnRun" class="btn btn-sm btn-secondary-custom">
-              <i class="bi bi-play-fill me-1 text-warning fs-6"></i> Yuritish (Run)
+          <div class="lab-actions-btns">
+            {% if is_answer_format %}
+            <button type="button" id="btnSubmit" class="btn btn-sm btn-orange px-3"><i class="bi bi-check2-circle"></i> Tekshirish</button>
+            {% else %}
+            <button type="button" id="btnRun" class="btn btn-sm btn-secondary-custom px-3" title="Ctrl+Enter">
+              <i class="bi bi-play-fill text-warning fs-6"></i> Yuritish
             </button>
-            <!-- Yuborish (Submit) -->
-            <button type="button" id="btnSubmit" class="btn btn-sm btn-orange">
-              <i class="bi bi-send-fill me-1"></i> Yuborish (Submit)
+            <button type="button" id="btnSubmit" class="btn btn-sm btn-orange px-3" title="Ctrl+Shift+Enter">
+              <i class="bi bi-send-fill"></i> Yuborish
             </button>
+            {% endif %}
           </div>
-
-          <div class="text-secondary small d-none d-sm-block">
-            Urinishlar: <strong class="text-light">{{ attempts_count }}</strong>
+          <div class="text-secondary small ms-auto">
+            Urinishlar: <strong class="text-light js-attempts">{{ attempts_count }}</strong>
           </div>
         </div>
 
-        <!-- Testlar va Natijalar Paneli -->
         <div class="p-3 bg-dark border-top border-secondary">
+          {% if not is_answer_format %}
           <div class="panel-tabs">
-            <button type="button" class="panel-tab-btn active" id="tabBtnTests">
-              <i class="bi bi-check2-square me-1"></i> Testlar
-            </button>
-            <button type="button" class="panel-tab-btn" id="tabBtnResults">
-              <i class="bi bi-terminal me-1"></i> Natijalar
-            </button>
+            <button type="button" class="panel-tab-btn active" id="tabBtnTests"><i class="bi bi-keyboard me-1"></i> Kirish</button>
+            <button type="button" class="panel-tab-btn" id="tabBtnResults"><i class="bi bi-terminal me-1"></i> Natijalar</button>
           </div>
-
-          <!-- Testlar Paneli -->
           <div id="panelTests">
-            <div class="mb-2">
-              <label class="form-label text-secondary small fw-bold mb-1">
-                Maxsus kirish qiymati (Custom stdin — har qator bitta input()):
-              </label>
-              <textarea id="customStdinInput" class="form-control form-control-custom font-code small" rows="2" placeholder="Masalan: 5&#10;12"></textarea>
-            </div>
-            <div class="text-secondary small" style="font-size: 0.8rem;">
-              <i class="bi bi-lightning-charge me-1 text-warning"></i>"Yuritish" tugmasini bosganingizda kod shu stdin qiymatlari bilan sinab ko'riladi.
+            <label for="customStdinInput" class="form-label text-secondary small fw-bold mb-1">
+              {% if task.required_function_name %}Maxsus argumentlar (masalan: <code>3, 5</code>){% else %}Maxsus kirish (stdin — har qator bitta input()){% endif %}:
+            </label>
+            <textarea id="customStdinInput" class="form-control form-control-custom font-code small" rows="2" placeholder="Bo'sh qoldirsangiz, ochiq testlar bilan tekshiriladi"></textarea>
+            <div class="text-secondary small mt-1" style="font-size: 0.8rem;">
+              <i class="bi bi-lightning-charge me-1 text-warning"></i>«Yuritish» urinish hisoblanmaydi. «Yuborish» barcha testlarni tekshiradi va urinish sifatida yoziladi.
             </div>
           </div>
-
-          <!-- Natijalar / Terminal Paneli -->
-          <div id="panelResults" class="d-none">
-            <div id="terminalOutput" class="terminal-output">
-              <span class="text-secondary">Kodni yuriting yoki yuboring: natijalar shu yerda ko'rinadi.</span>
+          {% endif %}
+          <div id="panelResults" class="{% if not is_answer_format %}d-none{% endif %}">
+            <div id="terminalOutput" data-theme="dark" class="terminal-output" aria-live="polite">
+              <span class="text-secondary">{% if is_answer_format %}Javobni belgilang va «Tekshirish» tugmasini bosing.{% else %}Kodni yuriting yoki yuboring: natijalar shu yerda ko'rinadi.{% endif %}</span>
             </div>
           </div>
         </div>
-
       </div>
     </div>
-
   </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/lab.js' %}"></script>
+{% if not is_answer_format %}
+<script src="{% static 'vendor/codemirror/codemirror.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/python.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/sql.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/clike.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/go.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/javascript.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/matchbrackets.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/closebrackets.min.js' %}"></script>
+{% endif %}
+<script src="{% static 'js/lab.js' %}?v={{ asset_version }}"></script>
 {% endblock %}

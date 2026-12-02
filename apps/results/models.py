@@ -10,6 +10,7 @@ class SubmissionStatus(models.TextChoices):
     TIME_LIMIT_EXCEEDED = 'time_limit_exceeded', 'Vaqt chegarasidan oshdi'
     MEMORY_LIMIT_EXCEEDED = 'memory_limit_exceeded', 'Xotira chegarasidan oshdi'
     RUNTIME_UNAVAILABLE = 'runtime_unavailable', 'Ijro muhiti mavjud emas'
+    NO_TESTS = 'no_tests', 'Test keyslar kiritilmagan'
 
 
 class Submission(models.Model):
@@ -52,6 +53,8 @@ class UserTaskProgress(models.Model):
     attempts_count = models.PositiveIntegerField(default=0, verbose_name="Urinishlar soni")
     last_submission = models.ForeignKey(Submission, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     first_solved_at = models.DateTimeField(null=True, blank=True, verbose_name="Birinchi yechilgan vaqt")
+    solution_viewed = models.BooleanField(default=False, verbose_name="Namuna yechimni ko'rganmi")
+    solution_viewed_at = models.DateTimeField(null=True, blank=True, verbose_name="Namuna yechim ko'rilgan vaqt")
     last_attempt_at = models.DateTimeField(auto_now=True, verbose_name="Oxirgi urinish vaqti")
 
     class Meta:

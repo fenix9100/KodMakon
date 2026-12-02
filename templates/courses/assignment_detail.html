@@ -1,352 +1,325 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}{{ assignment.title }} — PySphere Universiteti{% endblock %}
+{% block title %}{{ assignment.title }} — {{ site_name }}{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/lab.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/codemirror/codemirror.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/codemirror/material-darker.min.css' %}">
+<link rel="stylesheet" href="{% static 'css/lab.css' %}?v={{ asset_version }}">
 <style>
-  .quiz-option {
-    border: 1px solid #2d3748;
-    background-color: #1a202c;
-    border-radius: 8px;
-    padding: 12px 16px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .quiz-option:hover {
-    border-color: #f59e0b;
-    background-color: #242f3d;
-  }
-  .quiz-option input[type="radio"] {
-    accent-color: #f59e0b;
-    width: 18px;
-    height: 18px;
-  }
-  .quiz-option.correct {
-    border-color: #10b981 !important;
-    background-color: rgba(16, 185, 129, 0.1) !important;
-  }
-  .quiz-option.incorrect {
-    border-color: #ef4444 !important;
-    background-color: rgba(239, 68, 68, 0.1) !important;
-  }
+  .quiz-option.correct { border-color: var(--green-solid) !important; background-color: var(--green-soft) !important; }
+  .quiz-option.incorrect { border-color: var(--red-solid) !important; background-color: var(--red-soft) !important; }
+  .timer-box { position: sticky; top: calc(var(--nav-h) + 10px); z-index: 20; }
+  #asgEditorWrap .CodeMirror { min-height: 300px; height: auto; border-radius: 12px; font-size: 14px; border: 1px solid var(--code-border); }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container py-4">
   {% csrf_token %}
-  
-  <!-- Nonvoy yo'li (Breadcrumbs) -->
   <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb small">
-      <li class="breadcrumb-item"><a href="{% url 'courses:homework' %}">Vazifalar va Sinovlar</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'courses:homework' %}">Vazifalar va sinovlar</a></li>
       <li class="breadcrumb-item active" aria-current="page">{{ assignment.title }}</li>
     </ol>
   </nav>
 
-  <!-- Sarlavha paneli -->
-  <div class="card-pysphere mb-4 p-4">
+  {% if is_preview %}
+  <div class="alert alert-warning py-2 small"><i class="bi bi-eye me-1"></i>O'qituvchi sinov rejimi: natijalar saqlanmaydi, cheklovlar qo'llanilmaydi.</div>
+  {% endif %}
+
+  <div class="app-card mb-4 p-4">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
-      <div>
+      <div class="flex-grow-1" style="min-width: 260px;">
         <div class="d-flex gap-2 align-items-center mb-2 flex-wrap">
           {% if assignment.assignment_type == 'homework' %}
-            <span class="badge-custom badge-green">
-              <i class="bi bi-journal-check me-1"></i> Vazifa
-            </span>
+            <span class="badge-custom badge-green"><i class="bi bi-journal-check me-1"></i> Vazifa</span>
           {% else %}
-            <span class="badge-custom badge-orange">
-              <i class="bi bi-award-fill me-1"></i> Sinov / Imtihon
-            </span>
+            <span class="badge-custom badge-orange"><i class="bi bi-award-fill me-1"></i> Sinov</span>
           {% endif %}
-
           {% if is_code %}
-            <span class="badge-custom badge-blue">
-              <i class="bi bi-code-slash me-1"></i> Kodli amaliyot
-            </span>
-            <span class="badge-custom badge-dark">
-              {{ assignment.language.name|default:"Python" }}
-            </span>
+            <span class="badge-custom badge-blue"><i class="bi bi-code-slash me-1"></i> Kodli amaliyot</span>
+            <span class="badge-custom badge-dark">{% if assignment.language %}{{ assignment.language.name }}{% else %}Python{% endif %}</span>
           {% else %}
-            <span class="badge-custom badge-dark">
-              <i class="bi bi-patch-question me-1"></i> Savol-javob ({{ questions|length }} ta savol)
-            </span>
+            <span class="badge-custom badge-dark"><i class="bi bi-patch-question me-1"></i> {{ questions|length }} ta savol</span>
           {% endif %}
-
           <span class="badge-custom badge-orange">+{{ assignment.xp_reward }} XP</span>
+          <span class="badge-custom badge-dark">O'tish: {{ assignment.pass_percent }}%</span>
+          {% if assignment.is_timed %}<span class="badge-custom badge-dark"><i class="bi bi-stopwatch me-1"></i>{{ assignment.duration_minutes }} daqiqa</span>{% endif %}
+          {% if assignment.max_attempts %}<span class="badge-custom badge-dark">Urinishlar: {{ state.attempts_used }}/{{ assignment.max_attempts }}</span>{% endif %}
         </div>
-
         <h3 class="fw-bold brand-font text-light mb-2">{{ assignment.title }}</h3>
-        <p class="text-secondary small mb-0" style="white-space: pre-wrap;">{{ assignment.description }}</p>
+        <div class="text-secondary small mb-0">{{ assignment.description|linebreaks }}</div>
       </div>
 
-      <!-- Talaba oxirgi natijasi -->
       {% if last_submission %}
-      <div class="p-3 rounded bg-dark border {% if last_submission.is_passed %}border-success{% else %}border-warning{% endif %} text-end">
-        <div class="small text-muted mb-1">Oxirgi topshirish natijasi:</div>
-        <div class="fs-4 fw-bold {% if last_submission.is_passed %}text-success{% else %}text-warning{% endif %}">
-          {{ last_submission.score }}%
-        </div>
-        <div class="badge-custom {% if last_submission.is_passed %}badge-green{% else %}badge-orange{% endif %} small">
-          {% if last_submission.is_passed %}
-            <i class="bi bi-check-circle-fill me-1"></i> Muvaffaqiyatli topshirildi
-          {% else %}
-            <i class="bi bi-exclamation-circle me-1"></i> Qayta urinib ko'ring
-          {% endif %}
+      <div class="p-3 rounded bg-dark border {% if state.has_passed %}border-success{% else %}border-warning{% endif %} text-end">
+        <div class="small text-muted mb-1">Eng yaxshi natija:</div>
+        <div class="fs-4 fw-bold {% if state.has_passed %}text-success{% else %}text-warning{% endif %}">{{ state.best_score|default:0 }}%</div>
+        <div class="small {% if state.has_passed %}text-success{% else %}text-warning{% endif %}">
+          {% if state.has_passed %}<i class="bi bi-check-circle-fill me-1"></i> Topshirildi{% else %}<i class="bi bi-arrow-repeat me-1"></i> Hali o'tilmagan{% endif %}
         </div>
       </div>
       {% endif %}
     </div>
   </div>
 
-  <!-- ============================================================== -->
-  <!-- 1-VARIANT: TEST / SAVOL-JAVOB INTERFEYSI                       -->
-  <!-- ============================================================== -->
+  {% if not state.can_submit and state.block_reason %}
+  <div class="alert alert-secondary"><i class="bi bi-info-circle me-1"></i>{{ state.block_reason }}</div>
+  {% endif %}
+
+  {% if timer_not_started %}
+  <div class="app-card p-4 text-center mb-4">
+    <div class="fs-1 text-warning mb-2"><i class="bi bi-stopwatch"></i></div>
+    <h5 class="fw-bold text-light">Sinov vaqti cheklangan: {{ assignment.duration_minutes }} daqiqa</h5>
+    <p class="text-muted small mb-3">«Boshlash» tugmasini bosganingizdan keyin taymer ishga tushadi va sahifani yopsangiz ham to'xtamaydi.
+      {% if assignment.max_attempts %}Sizda {{ state.attempts_left }} ta urinish qolgan.{% endif %}</p>
+    <a href="?boshlash=1" class="btn btn-orange px-4"><i class="bi bi-play-fill me-1"></i> Sinovni boshlash</a>
+  </div>
+  {% else %}
+
+  {% if state.remaining_seconds is not None %}
+  <div class="timer-box mb-3 text-end">
+    <span class="badge bg-dark border border-warning text-warning fs-6 px-3 py-2" id="timerBadge" data-remaining="{{ state.remaining_seconds }}">
+      <i class="bi bi-stopwatch me-1"></i><span id="timerText">--:--</span>
+    </span>
+  </div>
+  {% endif %}
+
   {% if is_quiz %}
   <div class="row justify-content-center">
     <div class="col-lg-9">
-      <form method="post" action="{% url 'courses:assignment_submit' assignment.slug %}">
+      {% if last_submission and not show_answers %}
+      <div class="alert alert-secondary small"><i class="bi bi-eye-slash me-1"></i>To'g'ri javoblar va tushuntirishlar topshiriqdan o'tganingizdan keyin{% if assignment.max_attempts %} yoki urinishlar tugaganidan keyin{% endif %} ko'rsatiladi.</div>
+      {% endif %}
+      <form method="post" action="{% url 'courses:assignment_submit' assignment.slug %}" id="quizForm">
         {% csrf_token %}
-
         {% for q in questions %}
-        <div class="card-pysphere mb-4 p-4">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="fw-bold text-warning mb-0">Savol #{{ forloop.counter }}</h6>
-          </div>
-
-          <div class="text-light mb-4" style="line-height: 1.6; font-size: 1.05rem;">
-            {{ q.question_text }}
-          </div>
-
-          <!-- Variantlar -->
+        <fieldset class="app-card mb-4 p-4 {% if q.user_is_correct == True %}border-success{% elif q.user_is_correct == False %}border-danger{% endif %}">
+          <legend class="d-flex justify-content-between align-items-center mb-3 w-100" style="font-size:1rem">
+            <span class="fw-bold text-warning">{{ forloop.counter }}-savol</span>
+            {% if q.user_is_correct == True %}<span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i> To'g'ri</span>
+            {% elif q.user_is_correct == False %}<span class="badge bg-danger"><i class="bi bi-x-circle-fill me-1"></i> Noto'g'ri — to'g'risi: {{ q.correct_choice }}</span>{% endif %}
+          </legend>
+          <div class="text-light mb-4" style="line-height: 1.6; font-size: 1.05rem;">{{ q.question_text|linebreaksbr }}</div>
           <div class="d-flex flex-column gap-2 mb-3">
-            <label class="quiz-option">
-              <input type="radio" name="q_{{ q.id }}" value="A" required>
-              <span class="fw-bold option-letter me-2">A)</span>
-              <span class="text-light">{{ q.choice_a }}</span>
+            <label class="quiz-option {% if show_answers and q.correct_choice == 'A' %}correct{% elif q.user_is_correct == False and q.user_choice == 'A' %}incorrect{% endif %}">
+              <input type="radio" name="q_{{ q.id }}" value="A" {% if q.user_choice == 'A' %}checked{% endif %}>
+              <span class="fw-bold me-2">A)</span><span class="text-light">{{ q.choice_a }}</span>
             </label>
-
-            <label class="quiz-option">
-              <input type="radio" name="q_{{ q.id }}" value="B" required>
-              <span class="fw-bold option-letter me-2">B)</span>
-              <span class="text-light">{{ q.choice_b }}</span>
+            <label class="quiz-option {% if show_answers and q.correct_choice == 'B' %}correct{% elif q.user_is_correct == False and q.user_choice == 'B' %}incorrect{% endif %}">
+              <input type="radio" name="q_{{ q.id }}" value="B" {% if q.user_choice == 'B' %}checked{% endif %}>
+              <span class="fw-bold me-2">B)</span><span class="text-light">{{ q.choice_b }}</span>
             </label>
-
             {% if q.choice_c %}
-            <label class="quiz-option">
-              <input type="radio" name="q_{{ q.id }}" value="C" required>
-              <span class="fw-bold option-letter me-2">C)</span>
-              <span class="text-light">{{ q.choice_c }}</span>
+            <label class="quiz-option {% if show_answers and q.correct_choice == 'C' %}correct{% elif q.user_is_correct == False and q.user_choice == 'C' %}incorrect{% endif %}">
+              <input type="radio" name="q_{{ q.id }}" value="C" {% if q.user_choice == 'C' %}checked{% endif %}>
+              <span class="fw-bold me-2">C)</span><span class="text-light">{{ q.choice_c }}</span>
             </label>
             {% endif %}
-
             {% if q.choice_d %}
-            <label class="quiz-option">
-              <input type="radio" name="q_{{ q.id }}" value="D" required>
-              <span class="fw-bold option-letter me-2">D)</span>
-              <span class="text-light">{{ q.choice_d }}</span>
+            <label class="quiz-option {% if show_answers and q.correct_choice == 'D' %}correct{% elif q.user_is_correct == False and q.user_choice == 'D' %}incorrect{% endif %}">
+              <input type="radio" name="q_{{ q.id }}" value="D" {% if q.user_choice == 'D' %}checked{% endif %}>
+              <span class="fw-bold me-2">D)</span><span class="text-light">{{ q.choice_d }}</span>
             </label>
             {% endif %}
           </div>
-
-          {% if last_submission and q.explanation %}
-          <div class="p-2 rounded bg-dark border border-secondary text-info small">
-            <i class="bi bi-info-circle me-1"></i> <strong>Tushuntirish:</strong> {{ q.explanation }}
-          </div>
+          {% if show_answers and q.explanation %}
+          <div class="p-2 rounded bg-dark border border-secondary text-info small"><i class="bi bi-info-circle me-1"></i> <strong>Tushuntirish:</strong> {{ q.explanation }}</div>
           {% endif %}
-        </div>
+        </fieldset>
         {% endfor %}
 
-        <div class="text-end mb-5">
-          <button type="submit" class="btn btn-orange px-4 py-2 fs-6">
+        {% if state.can_submit %}
+        <div class="d-flex justify-content-between align-items-center mb-5 flex-wrap gap-2">
+          <span class="text-muted small" id="answeredCounter"></span>
+          <button type="submit" class="btn btn-orange px-4 py-2 fs-6" id="btnQuizSubmit">
             <i class="bi bi-send-fill me-1"></i> Javoblarni topshirish
           </button>
         </div>
+        {% elif not user.is_authenticated %}
+        <div class="text-end mb-5"><a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="btn btn-orange">Topshirish uchun kiring</a></div>
+        {% endif %}
       </form>
     </div>
   </div>
 
-  <!-- ============================================================== -->
-  <!-- 2-VARIANT: KODLI VAZIFA INTERFEYSI (Muharrir va Terminal)      -->
-  <!-- ============================================================== -->
   {% elif is_code %}
   <div class="row g-4">
-    <!-- Chap tomon: Shart va Namunalar -->
     <div class="col-lg-5">
-      <div class="card-pysphere h-100 p-4">
-        <h5 class="fw-bold text-light mb-3"><i class="bi bi-file-text me-2 text-warning"></i>Vazifa sharti</h5>
-        <div class="text-light small mb-4" style="line-height: 1.7; white-space: pre-wrap;">{{ assignment.description }}</div>
-
-        {% if assignment.sample_input or assignment.sample_output %}
-        <div class="mb-4">
-          <h6 class="fw-bold text-muted small text-uppercase mb-2">Namuna kiritish va chiqarish:</h6>
-          <div class="table-responsive-custom">
-            <table class="table-custom small">
-              <thead>
-                <tr>
-                  <th style="width: 50%;">Kirish (stdin)</th>
-                  <th>Chiqish (stdout)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>{{ assignment.sample_input|default:"(bo'sh)"|linebreaksbr }}</code></td>
-                  <td><code>{{ assignment.sample_output|linebreaksbr }}</code></td>
-                </tr>
-              </tbody>
-            </table>
+      <div class="app-card h-100 p-4">
+        {% if assignment.required_function_name %}
+        <div class="mb-3 p-2 rounded bg-dark border border-info small text-info">
+          <i class="bi bi-code-slash me-1"></i> Funksiya: <code>def {{ assignment.required_function_name }}(...)</code> — natijani <code>return</code> bilan qaytaring.
+        </div>
+        {% endif %}
+        {% if visible_tests %}
+        <h6 class="fw-bold text-muted small text-uppercase mb-2">Misollar</h6>
+        {% for tc in visible_tests %}
+        <div class="example-card mb-2">
+          <div class="row g-2">
+            <div class="col-6"><div class="text-secondary" style="font-size:.72rem">Kirish</div><pre class="example-pre">{{ tc.stdin|default:"(bo'sh)" }}</pre></div>
+            <div class="col-6"><div class="text-secondary" style="font-size:.72rem">Chiqish</div><pre class="example-pre">{{ tc.expected_output }}</pre></div>
           </div>
+        </div>
+        {% endfor %}
+        {% elif not has_tests %}
+        <div class="alert alert-secondary small"><i class="bi bi-person-check me-1"></i>Bu vazifa o'qituvchi tomonidan qo'lda baholanadi.</div>
+        {% endif %}
+
+        {% if last_submission and last_submission.feedback %}
+        <div class="p-3 mt-3 rounded bg-dark border {% if last_submission.is_passed %}border-success{% else %}border-warning{% endif %} small">
+          <div class="fw-bold {% if last_submission.is_passed %}text-success{% else %}text-warning{% endif %} mb-1"><i class="bi bi-chat-square-quote me-1"></i> Oxirgi tekshiruv:</div>
+          <div class="text-light">{{ last_submission.feedback }}</div>
         </div>
         {% endif %}
       </div>
     </div>
 
-    <!-- O'ng tomon: Kod Muharriri va Ijro Paneli -->
     <div class="col-lg-7">
-      <div class="card-pysphere p-0 d-flex flex-column h-100">
-        <!-- Toolbar -->
-        <div class="editor-toolbar">
-          <span class="badge bg-dark border border-secondary text-warning fw-bold">
-            {{ assignment.language.name|default:"Python" }}
-          </span>
-          <span class="text-muted small">
-            Talaba muharriri (Avtomatik saqlanadi)
-          </span>
+      <div class="app-card p-4 d-flex flex-column h-100" id="asgRoot"
+           data-submit-url="{% url 'courses:assignment_submit' assignment.slug %}"
+           data-mode="{% if assignment.language %}{{ assignment.language.editor_mode|default:assignment.language.code }}{% else %}python{% endif %}">
+        <div class="mb-3" id="asgEditorWrap">
+          <textarea id="assignmentCodeEditor" class="form-control form-control-custom font-code" rows="14" spellcheck="false"
+                    placeholder="Javobingizni yoki kodingizni shu yerga yozing...">{{ current_code }}</textarea>
         </div>
-
-        <!-- Kod maydoni (Boshlang'ichda bo'sh) -->
-        <div class="editor-wrapper flex-grow-1" style="min-height: 280px;">
-          <textarea id="assignmentCodeEditor" 
-                    class="code-editor-textarea" 
-                    spellcheck="false" 
-                    placeholder="Kodingizni shu yerga yozing...">{{ current_code }}</textarea>
+        {% if has_tests %}
+        <div class="mb-3">
+          <label for="asgStdin" class="form-label text-secondary small fw-bold mb-1">Maxsus kirish (ixtiyoriy, faqat «Yuritish» uchun):</label>
+          <textarea id="asgStdin" class="form-control form-control-custom font-code small" rows="2"></textarea>
         </div>
-
-        <!-- Boshqaruv tugmalari -->
-        <div class="lab-actions-bar">
-          <div class="d-flex gap-2">
-            <button type="button" id="btnAsgRun" class="btn btn-sm btn-secondary-custom">
-              <i class="bi bi-play-fill me-1 text-warning fs-6"></i> Yuritish (Run)
-            </button>
-            <button type="button" id="btnAsgSubmit" class="btn btn-sm btn-orange">
-              <i class="bi bi-send-fill me-1"></i> Topshirish (Submit)
-            </button>
-          </div>
-        </div>
-
-        <!-- Kirish va Terminal -->
-        <div class="p-3 bg-dark border-top border-secondary">
-          <div class="mb-2">
-            <label class="form-label text-muted small fw-bold mb-1">Maxsus kirish (stdin):</label>
-            <textarea id="asgCustomStdin" class="form-control form-control-custom font-code small" rows="2" placeholder="Masalan: 6">{{ assignment.sample_input }}</textarea>
-          </div>
-
-          <div class="text-muted small fw-bold mb-1"><i class="bi bi-terminal me-1"></i>Natija / Chiqish:</div>
-          <div id="asgTerminalOutput" class="terminal-output" style="max-height: 180px;">
-            <span class="text-muted">Kodni yuriting yoki topshiring: natijalar shu yerda chiqadi.</span>
-          </div>
+        {% endif %}
+        <div id="asgSubmitStatusBox" class="mb-3 d-none" aria-live="polite"></div>
+        <div class="d-flex justify-content-end gap-2">
+          {% if has_tests %}
+          <button type="button" id="btnAsgRun" class="btn btn-secondary-custom"><i class="bi bi-play-fill me-1 text-warning"></i> Yuritish</button>
+          {% endif %}
+          {% if state.can_submit %}
+          <button type="button" id="btnAsgSubmit" class="btn btn-orange px-4"><i class="bi bi-send-fill me-1"></i> Yuborish</button>
+          {% endif %}
         </div>
       </div>
     </div>
   </div>
   {% endif %}
-
+  {% endif %}
 </div>
 {% endblock %}
 
 {% block extra_js %}
 {% if is_code %}
+<script src="{% static 'vendor/codemirror/codemirror.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/python.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/sql.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/clike.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/go.min.js' %}"></script>
+<script src="{% static 'vendor/codemirror/javascript.min.js' %}"></script>
+{% endif %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const codeEditor = document.getElementById('assignmentCodeEditor');
-  const btnRun = document.getElementById('btnAsgRun');
-  const btnSubmit = document.getElementById('btnAsgSubmit');
-  const customStdinInput = document.getElementById('asgCustomStdin');
-  const terminalOutput = document.getElementById('asgTerminalOutput');
+  const esc = (t) => { const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
+  const csrf = () => (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
 
-  function getCsrfToken() {
-    const input = document.querySelector('[name=csrfmiddlewaretoken]');
-    if (input && input.value) return input.value;
-    return '';
-  }
-
-  async function executeAssignment(action) {
-    if (!codeEditor) return;
-    const code = codeEditor.value;
-    const customStdin = customStdinInput ? customStdinInput.value : '';
-
-    if (!code.trim()) {
-      alert("Iltimos, kod yozing.");
-      return;
-    }
-
-    const activeBtn = (action === 'submit') ? btnSubmit : btnRun;
-    const originalText = activeBtn.innerHTML;
-    activeBtn.disabled = true;
-    btnRun.disabled = true;
-    if (btnSubmit) btnSubmit.disabled = true;
-    activeBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> ${action === 'submit' ? 'Tekshirilmoqda...' : 'Yuritilmoqda...'}`;
-
-    terminalOutput.innerHTML = `<div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Kod bajarilmoqda...</div>`;
-
-    try {
-      const response = await fetch("{% url 'courses:assignment_submit' assignment.slug %}", {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': getCsrfToken()
-        },
-        body: JSON.stringify({
-          code: code,
-          action: action,
-          custom_stdin: customStdin
-        })
-      });
-
-      const data = await response.json();
-      if (!data.ok) {
-        terminalOutput.innerHTML = `<div class="terminal-error"><i class="bi bi-exclamation-triangle me-1"></i>Xatolik: ${data.error || 'Noma\'lum xatolik'}</div>`;
+  // ---- Taymer (server qolgan vaqtni beradi; mijoz faqat ko'rsatadi) ----
+  const timerBadge = document.getElementById('timerBadge');
+  if (timerBadge) {
+    let remaining = parseInt(timerBadge.dataset.remaining, 10);
+    const text = document.getElementById('timerText');
+    const deadline = Date.now() + remaining * 1000;
+    let submitted = false;
+    const tick = () => {
+      const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+      text.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+      if (left <= 60) timerBadge.classList.replace('border-warning', 'border-danger');
+      if (left === 0 && !submitted) {
+        submitted = true;
+        const quiz = document.getElementById('quizForm');
+        if (quiz) quiz.submit();
+        if (window.__asgAutoSubmit) window.__asgAutoSubmit();
         return;
       }
-
-      let html = '';
-      if (action === 'submit') {
-        const passClass = data.is_passed ? 'text-success' : 'text-danger';
-        const passText = data.is_passed ? 'Qabul qilindi (100%)' : 'Natija mos kelmadi';
-        html += `<div class="mb-2 fw-bold ${passClass}"><i class="bi bi-shield-check me-1"></i>${passText}</div>`;
-      }
-
-      if (data.stdout) {
-        html += `<div class="mb-2"><div class="text-muted small fw-bold mb-1">Dastur chiqishi (stdout):</div><pre class="p-2 rounded bg-black text-light border border-secondary mb-0 small">${data.stdout}</pre></div>`;
-      }
-      if (data.stderr) {
-        html += `<div class="mb-2"><div class="text-danger small fw-bold mb-1">Xatolik (stderr):</div><pre class="p-2 rounded bg-black text-danger border border-danger mb-0 small">${data.stderr}</pre></div>`;
-      }
-      if (data.compiler_output) {
-        html += `<div class="mb-2"><div class="text-info small fw-bold mb-1">Kompilyator xabari:</div><pre class="p-2 rounded bg-dark border border-secondary text-info mb-0 small">${data.compiler_output}</pre></div>`;
-      }
-      if (data.error_message) {
-        html += `<div class="terminal-error p-2 rounded bg-dark border border-danger small"><i class="bi bi-exclamation-triangle me-1"></i>${data.error_message}</div>`;
-      }
-
-      terminalOutput.innerHTML = html || '<span class="text-muted">Chiqish bo\'sh.</span>';
-
-    } catch (err) {
-      terminalOutput.innerHTML = `<div class="terminal-error"><i class="bi bi-x-circle me-1"></i>Bog'lanish xatosi: ${err.message}</div>`;
-    } finally {
-      activeBtn.disabled = false;
-      btnRun.disabled = false;
-      if (btnSubmit) btnSubmit.disabled = false;
-      activeBtn.innerHTML = originalText;
-    }
+      setTimeout(tick, 1000);
+    };
+    tick();
   }
 
-  if (btnRun) btnRun.addEventListener('click', () => executeAssignment('run'));
-  if (btnSubmit) btnSubmit.addEventListener('click', () => executeAssignment('submit'));
+  // ---- Test: javob berilgan savollar soni va to'liq bo'lmasa ogohlantirish ----
+  const quiz = document.getElementById('quizForm');
+  if (quiz) {
+    const total = quiz.querySelectorAll('fieldset').length;
+    const counter = document.getElementById('answeredCounter');
+    const update = () => {
+      const answered = new Set(Array.from(quiz.querySelectorAll('input[type=radio]:checked')).map(i => i.name)).size;
+      if (counter) counter.textContent = `Javob berildi: ${answered} / ${total}`;
+      return answered;
+    };
+    quiz.addEventListener('change', update);
+    update();
+    quiz.addEventListener('submit', (e) => {
+      if (e.submitter && update() < total && !confirm("Barcha savollarga javob bermadingiz. Baribir topshirasizmi?")) {
+        e.preventDefault();
+      }
+    });
+  }
+
+  // ---- Kodli vazifa ----
+  const root = document.getElementById('asgRoot');
+  if (!root) return;
+  const ta = document.getElementById('assignmentCodeEditor');
+  const modes = { python: 'python', sql: 'text/x-sql', cpp: 'text/x-c++src', clike: 'text/x-c++src', java: 'text/x-java', go: 'go', javascript: 'javascript', js: 'javascript' };
+  const cm = window.CodeMirror ? window.CodeMirror.fromTextArea(ta, {
+    mode: modes[root.dataset.mode] || 'python', theme: 'material-darker', lineNumbers: true, indentUnit: 4,
+    extraKeys: { Tab: (ed) => ed.replaceSelection('    ', 'end') }
+  }) : null;
+  const getCode = () => cm ? cm.getValue() : ta.value;
+  const box = document.getElementById('asgSubmitStatusBox');
+  const stdin = document.getElementById('asgStdin');
+
+  async function send(action, force) {
+    const code = getCode();
+    if (!code.trim()) { if (!force) alert("Iltimos, javob yoki kod yozing."); return; }
+    if (action === 'submit' && !force && !confirm("Javob yuborilsinmi? Bu urinish sifatida hisoblanadi.")) return;
+    const btns = [document.getElementById('btnAsgRun'), document.getElementById('btnAsgSubmit')].filter(Boolean);
+    btns.forEach(b => b.disabled = true);
+    box.classList.remove('d-none');
+    box.innerHTML = `<div class="text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Tekshirilmoqda...</div>`;
+    try {
+      const r = await fetch(root.dataset.submitUrl, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+        body: JSON.stringify({ action, code, custom_stdin: stdin ? stdin.value : '' })
+      });
+      let data = null; try { data = await r.json(); } catch (e) {}
+      if (!data) { box.innerHTML = `<div class="text-danger small">Server xatosi (${r.status}). Sahifani yangilab ko'ring.</div>`; return; }
+      if (!data.ok) { box.innerHTML = `<div class="p-3 rounded bg-dark border border-danger text-danger small">${esc(data.error)}</div>`; return; }
+      let html = '';
+      if (action === 'submit') {
+        const cls = data.is_passed ? 'border-success text-success' : 'border-warning text-warning';
+        html += `<div class="p-3 rounded bg-dark border ${cls} small mb-2"><div class="fw-bold mb-1">${data.is_passed ? "To'g'ri!" : 'Natija'}: ${data.score}%${data.xp_awarded ? ` · +${data.xp_awarded} XP` : ''}</div>
+          <div class="text-light">${esc(data.feedback)}</div>${data.attempts_left !== null && data.attempts_left !== undefined ? `<div class="text-muted mt-1">Qolgan urinishlar: ${data.attempts_left}</div>` : ''}</div>`;
+      } else {
+        html += `<div class="small fw-bold mb-1 ${data.status === 'accepted' ? 'text-success' : 'text-warning'}">${esc(data.is_custom_run ? 'Dastur bajarildi' : (data.status === 'accepted' ? "Ochiq testlardan o'tdi" : data.status))}</div>`;
+        if (data.error_message) html += `<div class="text-danger small mb-1">${esc(data.error_message)}</div>`;
+        if (data.compiler_output && data.status === 'compilation_error') html += `<pre class="p-2 bg-black text-info small rounded">${esc(data.compiler_output)}</pre>`;
+        if (data.is_custom_run && data.stdout) html += `<pre class="p-2 bg-black text-light small rounded">${esc(data.stdout)}</pre>`;
+        if (data.stderr) html += `<pre class="p-2 bg-black text-danger small rounded">${esc(data.stderr)}</pre>`;
+      }
+      (data.details || []).filter(d => !d.is_hidden && d.passed !== null).forEach(d => {
+        html += `<div class="p-2 mb-1 rounded bg-black border ${d.passed ? 'border-success' : 'border-danger'} small">
+          <b>Test #${d.test_idx}</b> ${d.passed ? '✓' : '✗'} — kirish: <code>${esc(d.stdin)}</code>, kutilgan: <code>${esc(d.expected)}</code>, sizniki: <code>${esc(d.actual_stdout)}</code></div>`;
+      });
+      box.innerHTML = html;
+      if (action === 'submit') setTimeout(() => location.reload(), 2500);
+    } catch (e) {
+      box.innerHTML = `<div class="text-danger small">Server bilan bog'lanib bo'lmadi.</div>`;
+    } finally {
+      btns.forEach(b => b.disabled = false);
+    }
+  }
+  const run = document.getElementById('btnAsgRun'); if (run) run.addEventListener('click', () => send('run'));
+  const sub = document.getElementById('btnAsgSubmit'); if (sub) sub.addEventListener('click', () => send('submit'));
+  window.__asgAutoSubmit = () => send('submit', true);
 });
 </script>
-{% endif %}
 {% endblock %}

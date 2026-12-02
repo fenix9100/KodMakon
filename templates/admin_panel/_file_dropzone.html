@@ -1,0 +1,11 @@
+{# Fayl yuklash zonasi. Parametrlar: field (input nomi), multiple (bool), hint #}
+<div class="dropzone" data-dropzone>
+  <input type="file" name="{{ field }}" id="dz_{{ field }}" class="dropzone-input" {% if multiple %}multiple{% endif %}
+         accept=".pdf,.pptx,.ppt,.docx,.doc,.html,.htm,.md,.txt,.mp4,.webm,.mov,.m4v,.ogg,.zip,.rar,.7z,.xlsx,.xls,.csv,.epub,.odt,.odp,.py,.sql,.cpp,.java,.go,.js,.json,.ipynb,.png,.jpg,.jpeg,.webp,.gif">
+  <label for="dz_{{ field }}" class="dropzone-label">
+    <span class="dz-icon"><i class="bi bi-cloud-arrow-up-fill"></i></span>
+    <span class="dz-title">Faylni shu yerga tashlang yoki <span class="dz-link">tanlang</span></span>
+    <span class="dz-hint">{{ hint|default:"PDF, PowerPoint (slaydlar), Word, HTML, Markdown, video va boshqalar — turi avtomatik aniqlanadi" }}</span>
+  </label>
+  <ul class="dz-list" aria-live="polite"></ul>
+</div>

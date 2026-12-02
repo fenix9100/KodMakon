@@ -1,7 +1,19 @@
 .venv/
+venv/
 __pycache__/
 *.pyc
+*.pyo
 server_*.log
 *.backup_initial
+backup_*/
 media/
+.env
+test_db.sqlite3
+db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
+
+# collectstatic natijasi (build)
+staticfiles/
+
 

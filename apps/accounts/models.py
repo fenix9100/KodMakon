@@ -139,3 +139,24 @@ class DailyActivity(models.Model):
 
     def __str__(self):
         return f"{self.user.phone} - {self.date} ({self.minutes_spent} daq)"
+
+
+class XPEvent(models.Model):
+    """
+    Har bir XP berilishi alohida yoziladi. Faollar jadvalining "Haftalik" va "Oylik"
+    ko'rinishlari aynan shu davrda to'plangan XP bo'yicha hisoblanadi.
+    """
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='xp_events')
+    amount = models.IntegerField(verbose_name="XP")
+    reason = models.CharField(max_length=40, verbose_name="Sabab")
+    object_id = models.PositiveIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "XP hodisasi"
+        verbose_name_plural = "XP hodisalari"
+        indexes = [models.Index(fields=['user', 'created_at'])]
+
+    def __str__(self):
+        return f"{self.user.phone}: +{self.amount} ({self.reason})"

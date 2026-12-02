@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Admin Statistikasi — PySphere Universiteti{% endblock %}
+{% block title %}Admin Statistikasi — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -26,28 +26,28 @@
   <!-- KPI Metrikalar -->
   <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-      <div class="card-pysphere text-center p-3">
+      <div class="app-card text-center p-3">
         <div class="fs-4 text-warning mb-1"><i class="bi bi-send-check"></i></div>
         <div class="fs-2 fw-bold text-light">{{ total_attempts_count }}</div>
         <div class="text-secondary small">Submit (Topshirishlar)</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
-      <div class="card-pysphere text-center p-3">
+      <div class="app-card text-center p-3">
         <div class="fs-4 text-primary mb-1"><i class="bi bi-play-circle"></i></div>
         <div class="fs-2 fw-bold text-primary">{{ total_run_count }}</div>
         <div class="text-secondary small">Run (Yuritishlar)</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
-      <div class="card-pysphere text-center p-3">
+      <div class="app-card text-center p-3">
         <div class="fs-4 text-success mb-1"><i class="bi bi-check-circle-fill"></i></div>
         <div class="fs-2 fw-bold text-success">{{ total_solved_count }}</div>
         <div class="text-secondary small">Muvaffaqiyatli mashqlar</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
-      <div class="card-pysphere text-center p-3">
+      <div class="app-card text-center p-3">
         <div class="fs-4 text-info mb-1"><i class="bi bi-people-fill"></i></div>
         <div class="fs-2 fw-bold text-info">{{ active_students_count }}</div>
         <div class="text-secondary small">Faol talabalar soni</div>
@@ -65,7 +65,7 @@
   </div>
 
   <!-- Filtrlar Paneli -->
-  <div class="card-pysphere mb-4">
+  <div class="app-card mb-4">
     <h6 class="fw-bold mb-3 brand-font"><i class="bi bi-funnel me-1 text-warning"></i>Statistika filtrlari</h6>
     <form method="get" action="{% url 'results:admin_stats' %}">
       <div class="row g-3">
@@ -119,7 +119,7 @@
   </div>
 
   <!-- Batafsil Drill-Down Jadvali -->
-  <div class="card-pysphere p-0 overflow-hidden">
+  <div class="app-card p-0 overflow-hidden">
     <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center">
       <h6 class="fw-bold mb-0 brand-font">Talabalarning topshiriqlar bo'yicha batafsil holati</h6>
       <span class="text-muted small">Jami yozuvlar: {{ drilldown_list.count }}</span>
@@ -185,6 +185,68 @@
           {% empty %}
           <tr>
             <td colspan="7" class="text-center text-muted py-4">Filtr bo'yicha hech qanday ma'lumot topilmadi.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5-ISH: O'quv yo'llari bo'yicha talabalar progressi -->
+  <div class="app-card p-0 overflow-hidden mt-4">
+    <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <h6 class="fw-bold mb-0 brand-font">
+        <i class="bi bi-compass me-1 text-warning"></i>Talabalarning O'quv yo'llari bo'yicha progressi
+      </h6>
+      <a href="{% url 'admin_panel:reading_stats' %}" class="btn btn-sm btn-outline-warning">
+        <i class="bi bi-clock-history me-1"></i> O'qish vaqti va skroll foizlari
+      </a>
+    </div>
+
+    <div class="table-responsive-custom border-0">
+      <table class="table-custom mb-0">
+        <thead>
+          <tr>
+            <th>Talaba</th>
+            <th>O'quv yo'li</th>
+            <th>Til / Bo'lim</th>
+            <th class="text-center">Bajarilgan bosqichlar</th>
+            <th>O'zlashtirish (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sp in student_paths_progress %}
+          <tr>
+            <td>
+              <div class="fw-bold text-light">{{ sp.student.full_name|default:"Talaba" }}</div>
+              <div class="text-muted small font-code" style="font-size: 0.75rem;">{{ sp.student.phone }}</div>
+            </td>
+            <td class="fw-bold text-light">{{ sp.path.title }}</td>
+            <td>
+              {% if sp.path.language %}
+                <span class="badge-custom badge-blue">{{ sp.path.language.name }}</span>
+              {% elif sp.path.section %}
+                <span class="badge-custom badge-dark">{{ sp.path.section.name }}</span>
+              {% else %}
+                <span class="text-muted small">Umumiy</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <span class="badge bg-secondary">{{ sp.completed_steps }} / {{ sp.total_steps }}</span>
+            </td>
+            <td style="min-width: 160px;">
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress bg-black border border-secondary flex-grow-1" style="height: 8px;">
+                  <div class="progress-bar {% if sp.percent == 100 %}bg-success{% else %}bg-warning{% endif %}"
+                       role="progressbar" style="width: {{ sp.percent }}%;"></div>
+                </div>
+                <span class="small fw-bold {% if sp.percent == 100 %}text-success{% else %}text-warning{% endif %}">{{ sp.percent }}%</span>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">Hozircha talabalar yoki faol o'quv yo'llari bo'yicha ma'lumot yo'q.</td>
           </tr>
           {% endfor %}
         </tbody>

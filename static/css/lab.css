@@ -1,11 +1,11 @@
 /* ============================================================
-   PySphere Laboratoriya Muhiti Uslublari (Split-screen & Responsive)
+   KodMakon Laboratoriya Muhiti Uslublari (Split-screen & Responsive)
    ============================================================ */
 
 .lab-container {
   display: flex;
   gap: 1.25rem;
-  min-height: calc(100vh - 70px);
+  min-height: calc(100vh - var(--nav-h));
   padding: 1rem 0 2rem 0;
   min-width: 0;
   max-width: 100%;
@@ -32,17 +32,18 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #162035;
+  background-color: var(--code-bg-2);
+  color: var(--code-text);
   padding: 0.5rem 1rem;
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
-  border: 1px solid var(--border-color);
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+  border: 1px solid var(--code-border);
   border-bottom: none;
 }
 
 .editor-wrapper {
-  border: 1px solid var(--border-color);
-  background-color: #0d1322;
+  border: 1px solid var(--code-border);
+  background-color: var(--code-bg);
   position: relative;
   overflow: hidden;
 }
@@ -50,8 +51,8 @@
 .code-editor-textarea {
   width: 100%;
   min-height: 280px;
-  background-color: #0d1322;
-  color: #f8fafc;
+  background-color: var(--code-bg);
+  color: var(--code-text);
   font-family: var(--font-code);
   font-size: 14px;
   line-height: 1.5;
@@ -70,11 +71,16 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #131b2e;
+  flex-wrap: wrap;
+  background-color: var(--surface);
   padding: 0.75rem 1rem;
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
+  border-top: 1px solid var(--border-color);
+  gap: 0.65rem;
+}
+.lab-actions-btns {
+  display: flex;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 /* Test Runner & Results Panel */
@@ -102,14 +108,14 @@
 }
 
 .panel-tab-btn:hover {
-  color: #ffffff;
+  color: var(--text);
 }
 
 /* Terminal / Output View */
 .terminal-output {
-  background-color: #070a12;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  background-color: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 12px;
   padding: 1rem;
   font-family: var(--font-code);
   font-size: 13px;
@@ -119,19 +125,19 @@
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--text-main);
+  color: var(--code-text);
 }
 
 .terminal-success {
-  color: var(--accent-green);
+  color: #4ade80;
 }
 
 .terminal-error {
-  color: var(--accent-red);
+  color: #f87171;
 }
 
 .terminal-info {
-  color: var(--accent-blue);
+  color: #7dd3fc;
 }
 
 /* SQL Result Table */
@@ -150,7 +156,7 @@
 }
 
 .sql-table-container th {
-  background-color: #1e293b;
+  background-color: var(--surface-3);
   position: sticky;
   top: 0;
   padding: 0.5rem 0.75rem;
@@ -161,7 +167,7 @@
 
 .sql-table-container td {
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border);
 }
 
 /* ============================================================
@@ -195,17 +201,21 @@
 }
 
 @media (max-width: 576px) {
-  .card-pysphere {
+  .app-card {
     padding: 1rem;
   }
 
   .lab-actions-bar {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
   }
 
-  .lab-actions-bar .btn {
-    width: 100%;
+  .lab-actions-btns {
+    flex: 1 1 auto;
+  }
+
+  .lab-actions-btns .btn {
+    flex: 1 1 0;
   }
 
   .code-editor-textarea {
@@ -220,4 +230,36 @@
   .brand-logo {
     font-size: 1.15rem;
   }
+}
+
+/* ============================================================
+   CodeMirror, misollar, formatlar (Test / Tartibga sol)
+   ============================================================ */
+.editor-wrapper .CodeMirror {
+  height: 100%;
+  min-height: 320px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  background: var(--code-bg);
+}
+.editor-wrapper .CodeMirror-gutters { background: var(--code-bg-2); border-right: 1px solid var(--code-border); }
+.task-description p:last-child { margin-bottom: 0; }
+.example-card { background: var(--inset); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.75rem; }
+.example-pre { margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+.choice-option {
+  display: flex; align-items: center; padding: 0.6rem 0.8rem; border-radius: 8px; cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+}
+.choice-option:hover { border-color: var(--brand-ring); background: var(--brand-soft); }
+.choice-option:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.choice-option input:checked + span { color: var(--brand-text); font-weight: 600; }
+.reorder-item {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; margin-bottom: 0.4rem;
+  background: var(--code-bg); border: 1px solid var(--code-border); border-radius: 10px; cursor: grab; touch-action: none;
+}
+.reorder-item.dragging { opacity: 0.6; border-color: var(--brand); }
+.reorder-handle { color: #64748b; }
+.reorder-code { white-space: pre; color: var(--code-text); background: transparent; overflow-x: auto; }
+@media (max-width: 576px) {
+  .editor-wrapper .CodeMirror { min-height: 240px; font-size: 13px; }
 }

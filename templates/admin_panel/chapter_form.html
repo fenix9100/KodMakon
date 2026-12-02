@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}{% if is_edit %}Bobni tahrirlash{% else %}Yangi Bob yozish{% endif %} — PySphere Universiteti{% endblock %}
+{% block title %}{% if is_edit %}Bobni tahrirlash{% else %}Yangi Bob yozish{% endif %} — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -14,7 +14,7 @@
         </ol>
       </nav>
 
-      <div class="card-pysphere p-4">
+      <div class="app-card p-4">
         <h4 class="fw-bold brand-font text-light mb-4">
           <i class="bi bi-file-earmark-text me-2 text-warning"></i>
           {% if is_edit %}«{{ chapter.title }}» bobini tahrirlash{% else %}«{{ book.title }}» uchun yangi bob yozish{% endif %}
@@ -26,7 +26,7 @@
           <div class="row g-3 mb-3">
             <div class="col-md-3">
               <label class="form-label text-muted small fw-bold">Bob Raqami *</label>
-              <input type="number" name="chapter_number" value="{{ chapter.chapter_number|default:next_number }}" class="form-control form-control-custom" required min="1">
+              <input type="number" name="chapter_number" value="{{ chapter.chapter_number|default:next_number }}" class="form-control form-control-custom" required min="1" max="10000">
             </div>
             <div class="col-md-6">
               <label class="form-label text-muted small fw-bold">Bob Nomi *</label>
@@ -34,7 +34,7 @@
             </div>
             <div class="col-md-3">
               <label class="form-label text-muted small fw-bold">Tartib Raqami</label>
-              <input type="number" name="order" value="{{ chapter.order|default:next_number }}" class="form-control form-control-custom">
+              <input type="number" name="order" value="{{ chapter.order|default:next_number }}" class="form-control form-control-custom" min="0" max="10000">
             </div>
           </div>
 

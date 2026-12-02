@@ -1,11 +1,24 @@
+from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
 
 def user_learning_context(request):
+    is_admin = False
+    is_preview = False
+    if request.user.is_authenticated:
+        is_admin = getattr(request.user, 'is_admin_user', False)
+        is_preview = is_admin and bool(request.session.get('teacher_preview_mode', False))
+
     context = {
         'current_year': timezone.now().year,
+        'site_name': getattr(settings, 'SITE_NAME', 'KodMakon'),
+        'site_tagline': getattr(settings, 'SITE_TAGLINE', ''),
+        'asset_version': getattr(settings, 'ASSET_VERSION', '1'),
+        # Demo parollar faqat lokal ishlab chiqishda ko'rsatiladi (production'da hech qachon)
+        'show_demo_accounts': bool(getattr(settings, 'DEBUG', False)),
         'last_reading_progress': None,
         'active_students_count': 0,
+        'is_teacher_preview': is_preview,
     }
     if request.user.is_authenticated:
         # Get last accessed chapter progress

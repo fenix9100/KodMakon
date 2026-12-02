@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Mashq javoblari — Boshqaruv{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}" class="text-warning text-decoration-none">Boshqaruv</a></li>
+      <li class="breadcrumb-item active text-muted">Mashq javoblari</li>
+    </ol>
+  </nav>
+  <h3 class="fw-bold brand-font mb-3"><i class="bi bi-pencil-square me-2 text-warning"></i>Mashq javoblari</h3>
+  <div class="segmented-pills mb-4">
+    {% for val, label in statuses %}
+    <a href="?holat={{ val }}" class="seg-btn {% if current_status == val %}active{% endif %}">
+      {{ label }} <span class="badge bg-dark ms-1">{% if val == 'submitted' %}{{ counts.submitted }}{% elif val == 'reviewed' %}{{ counts.reviewed }}{% else %}{{ counts.revision }}{% endif %}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% for a in answers %}
+  <div class="app-card mb-3">
+    <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+      <div>
+        <div class="fw-bold">{{ a.user.full_name|default:a.user.phone }}</div>
+        <div class="text-secondary small">{{ a.chapter.book.title }} — {{ a.chapter.chapter_number }}. {{ a.chapter.title }} · {{ a.updated_at|date:"d.m.Y H:i" }}</div>
+      </div>
+      <span class="badge {% if a.status == 'reviewed' %}bg-success{% elif a.status == 'revision' %}bg-danger{% else %}bg-secondary{% endif %} align-self-start">{{ a.get_status_display }}</span>
+    </div>
+    <details class="mb-2">
+      <summary class="text-warning small" style="cursor:pointer">Topshiriq matni</summary>
+      <div class="text-secondary small mt-2" style="white-space: pre-wrap;">{{ a.chapter.student_work }}</div>
+    </details>
+    <div class="p-3 rounded bg-black border border-secondary text-light small mb-3" style="white-space: pre-wrap;">{{ a.answer_text }}</div>
+    <form method="post" action="{% url 'admin_panel:exercise_review' a.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="return_status" value="{{ current_status }}">
+      <textarea name="teacher_comment" rows="2" class="form-control form-control-custom mb-2" placeholder="Izoh (talabaga ko'rinadi)">{{ a.teacher_comment }}</textarea>
+      <div class="d-flex gap-2 justify-content-end">
+        <button name="status" value="revision" class="btn btn-sm btn-outline-danger">Qayta ishlashga qaytarish</button>
+        <button name="status" value="reviewed" class="btn btn-sm btn-success">Tekshirildi</button>
+      </div>
+    </form>
+  </div>
+  {% empty %}
+  <div class="app-card text-center text-muted py-5">Bu holatda javoblar yo'q.</div>
+  {% endfor %}
+
+  {% if page_obj.has_other_pages %}
+  <div class="d-flex justify-content-center gap-2 mt-3">
+    {% if page_obj.has_previous %}<a class="btn btn-sm btn-secondary-custom" href="?holat={{ current_status }}&page={{ page_obj.previous_page_number }}">&laquo;</a>{% endif %}
+    <span class="text-muted small align-self-center">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn btn-sm btn-secondary-custom" href="?holat={{ current_status }}&page={{ page_obj.next_page_number }}">&raquo;</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

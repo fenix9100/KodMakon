@@ -1,191 +1,271 @@
 {% extends 'base.html' %}
-{% block title %}{% if is_edit %}Laboratoriya mashqini tahrirlash{% else %}Yangi Laboratoriya mashqi{% endif %} — PySphere Universiteti{% endblock %}
+{% block title %}{% if is_edit %}Laboratoriya mashqini tahrirlash{% else %}Yangi laboratoriya mashqi{% endif %} — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
   <div class="row justify-content-center">
-    <div class="col-lg-10">
+    <div class="col-xl-10">
       <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb small">
           <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}" class="text-warning text-decoration-none">Boshqaruv</a></li>
           <li class="breadcrumb-item"><a href="{% url 'admin_panel:lab_list' %}" class="text-warning text-decoration-none">Laboratoriya</a></li>
-          <li class="breadcrumb-item active text-muted">{% if is_edit %}Tahrirlash{% else %}Yangi Mashq{% endif %}</li>
+          <li class="breadcrumb-item active text-muted">{% if is_edit %}Tahrirlash{% else %}Yangi mashq{% endif %}</li>
         </ol>
       </nav>
 
-      <div class="card-pysphere p-4">
-        <h4 class="fw-bold brand-font text-light mb-4">
-          <i class="bi bi-cpu me-2 text-warning"></i>
-          {% if is_edit %}«{{ task.title }}» mashqini tahrirlash{% else %}Yangi Laboratoriya mashqi yaratish{% endif %}
-        </h4>
+      <div class="app-card p-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+          <h4 class="fw-bold brand-font text-light mb-0">
+            <i class="bi bi-cpu me-2 text-warning"></i>
+            {% if is_edit %}«{{ task.title }}»{% else %}Yangi laboratoriya mashqi{% endif %}
+          </h4>
+          {% if is_edit and task.slug %}
+          <a href="{% url 'laboratory:detail' task.slug %}" target="_blank" class="btn btn-sm btn-outline-info"><i class="bi bi-eye me-1"></i> Talaba ko'rinishi</a>
+          {% endif %}
+        </div>
 
-        <form method="post">
+        <form method="post" id="labForm" novalidate>
           {% csrf_token %}
 
+          <h6 class="text-warning small fw-bold text-uppercase mb-2">1. Asosiy ma'lumotlar</h6>
           <div class="row g-3 mb-3">
             <div class="col-md-7">
-              <label class="form-label text-muted small fw-bold">Masala Nomi *</label>
-              <input type="text" name="title" value="{{ task.title|default:'' }}" class="form-control form-control-custom" placeholder="Masalan: Ikki son yig'indisi" required>
+              <label class="form-label text-muted small fw-bold" for="f_title">Masala nomi *</label>
+              <input id="f_title" type="text" name="title" value="{{ task.title|default:'' }}" class="form-control form-control-custom" placeholder="Masalan: Ikki son yig'indisi" required maxlength="200">
             </div>
             <div class="col-md-5">
-              <label class="form-label text-muted small fw-bold">Slug (URL identifikator)</label>
-              <input type="text" name="slug" value="{{ task.slug|default:'' }}" class="form-control form-control-custom" placeholder="Bo'sh bo'lsa avtomatik yaratiladi">
+              <label class="form-label text-muted small fw-bold" for="f_slug">Slug (URL)</label>
+              <input id="f_slug" type="text" name="slug" value="{{ task.slug|default:'' }}" class="form-control form-control-custom" placeholder="Bo'sh qoldirsangiz avtomatik">
             </div>
           </div>
 
           <div class="row g-3 mb-3">
-            <div class="col-md-4">
-              <label class="form-label text-muted small fw-bold">Dasturlash Tili *</label>
-              <select name="language" class="form-select bg-dark text-light border-secondary" required>
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-bold" for="f_language">Dasturlash tili *</label>
+              <select id="f_language" name="language" class="form-select bg-dark text-light border-secondary" required>
+                <option value="">— tanlang —</option>
                 {% for lang in languages %}
-                  <option value="{{ lang.id }}" {% if task.language_id == lang.id %}selected{% endif %}>{{ lang.name }} ({{ lang.code }})</option>
+                  <option value="{{ lang.id }}" data-code="{{ lang.code }}" {% if task.language_id == lang.id %}selected{% endif %}>{{ lang.name }} ({{ lang.code }})</option>
                 {% endfor %}
               </select>
             </div>
-
-            <div class="col-md-4">
-              <label class="form-label text-muted small fw-bold">Qiyinlik Darajasi *</label>
-              <select name="difficulty" class="form-select bg-dark text-light border-secondary">
-                <option value="easy" {% if task.difficulty == 'easy' %}selected{% endif %}>Oson</option>
-                <option value="medium" {% if task.difficulty == 'medium' %}selected{% endif %}>O'rta</option>
-                <option value="hard" {% if task.difficulty == 'hard' %}selected{% endif %}>Qiyin</option>
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-bold" for="f_format">Masala formati *</label>
+              <select id="f_format" name="task_format" class="form-select bg-dark text-light border-secondary">
+                {% for val, label in formats %}
+                  <option value="{{ val }}" {% if task.task_format == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
               </select>
             </div>
-
-            <div class="col-md-4">
-              <label class="form-label text-muted small fw-bold">Masala Formati *</label>
-              <select name="task_format" class="form-select bg-dark text-light border-secondary">
-                <option value="code_writing" {% if task.task_format == 'code_writing' %}selected{% endif %}>Kod yozish</option>
-                <option value="find_bug" {% if task.task_format == 'find_bug' %}selected{% endif %}>Xatoni top</option>
-                <option value="fill_blank" {% if task.task_format == 'fill_blank' %}selected{% endif %}>Bo'shliqni to'ldir</option>
+            <div class="col-md-2">
+              <label class="form-label text-muted small fw-bold" for="f_difficulty">Qiyinlik</label>
+              <select id="f_difficulty" name="difficulty" class="form-select bg-dark text-light border-secondary">
+                {% for val, label in difficulties %}
+                  <option value="{{ val }}" {% if task.difficulty == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
               </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-muted small fw-bold" for="f_topic">Mavzu</label>
+              <input id="f_topic" type="text" name="topic" value="{{ task.topic|default:'' }}" class="form-control form-control-custom" placeholder="Satrlar" maxlength="100" list="topicSuggestions">
+              <datalist id="topicSuggestions">
+                <option value="O'zgaruvchilar"><option value="Arifmetika"><option value="Satrlar"><option value="Shartlar">
+                <option value="For"><option value="While"><option value="List"><option value="Dict"><option value="Funksiya"><option value="OOP">
+              </datalist>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-muted small fw-bold" for="f_xp">XP</label>
+              <input id="f_xp" type="number" name="xp_reward" value="{{ task.xp_reward|default:10 }}" class="form-control form-control-custom" min="0" max="1000">
             </div>
           </div>
 
           <div class="row g-3 mb-3">
-            <div class="col-md-6">
-              <label class="form-label text-muted small fw-bold">Bo'lim / Fan</label>
-              <select name="section" class="form-select bg-dark text-light border-secondary">
+            <div class="col-md-3">
+              <label class="form-label text-muted small fw-bold" for="f_section">Bo'lim</label>
+              <select id="f_section" name="section" class="form-select bg-dark text-light border-secondary">
                 <option value="">(Umumiy)</option>
-                {% for sec in sections %}
-                  <option value="{{ sec.id }}" {% if task.section_id == sec.id %}selected{% endif %}>{{ sec.name }}</option>
-                {% endfor %}
+                {% for sec in sections %}<option value="{{ sec.id }}" {% if task.section_id == sec.id %}selected{% endif %}>{{ sec.name }}</option>{% endfor %}
               </select>
             </div>
             <div class="col-md-3">
-              <label class="form-label text-muted small fw-bold">XP Mukofoti</label>
-              <input type="number" name="xp_reward" value="{{ task.xp_reward|default:10 }}" class="form-control form-control-custom" min="5">
+              <label class="form-label text-muted small fw-bold" for="f_chapter">Bog'liq bob (havola)</label>
+              <select id="f_chapter" name="chapter" class="form-select bg-dark text-light border-secondary">
+                <option value="">(yo'q)</option>
+                {% for ch in chapters %}<option value="{{ ch.id }}" {% if task.chapter_id == ch.id %}selected{% endif %}>{{ ch.book.title|truncatechars:22 }} — {{ ch.chapter_number }}. {{ ch.title|truncatechars:30 }}</option>{% endfor %}
+              </select>
             </div>
             <div class="col-md-3">
-              <label class="form-label text-muted small fw-bold">Nashr Holati *</label>
-              <select name="status" class="form-select bg-dark text-light border-secondary">
-                <option value="published" {% if task.status == 'published' or not is_edit %}selected{% endif %}>Nashr qilingan</option>
-                <option value="draft" {% if task.status == 'draft' %}selected{% endif %}>Qoralama</option>
+              <label class="form-label text-warning small fw-bold" for="f_book"><i class="bi bi-lock me-1"></i>Qulflovchi kitob</label>
+              <select id="f_book" name="book" class="form-select bg-dark text-light border-secondary">
+                <option value="">(qulflanmaydi — hammaga ochiq)</option>
+                {% for bk in books %}<option value="{{ bk.id }}" {% if task.book_id == bk.id %}selected{% endif %}>{{ bk.title }}</option>{% endfor %}
+              </select>
+              <div class="form-text text-secondary" style="font-size:.72rem">Tanlansa, talaba shu kitobni to'liq o'qimaguncha masala yopiq turadi.</div>
+            </div>
+            <div class="col-md-1">
+              <label class="form-label text-muted small fw-bold" for="f_order">Tartib</label>
+              <input id="f_order" type="number" name="order" value="{{ task.order|default:0 }}" class="form-control form-control-custom" min="0">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-muted small fw-bold" for="f_status">Holati</label>
+              <select id="f_status" name="status" class="form-select bg-dark text-light border-secondary">
+                {% for val, label in statuses %}
+                <option value="{{ val }}" {% if task.status == val %}selected{% elif not task and val == 'published' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
               </select>
             </div>
           </div>
 
-          <div class="mb-3">
-            <label class="form-label text-muted small fw-bold">Masala Sharti (Tavsifi) *</label>
-            <textarea name="description" class="form-control form-control-custom" rows="5" placeholder="Masala shartini batafsil yozing..." required>{{ task.description|default:'' }}</textarea>
+          <div class="mb-4">
+            <label class="form-label text-muted small fw-bold" for="f_description">Masala sharti *</label>
+            <textarea id="f_description" name="description" class="form-control form-control-custom" rows="5" placeholder="Masala shartini, kirish va chiqish formatini aniq yozing..." required>{{ task.description|default:'' }}</textarea>
+          </div>
+
+          <h6 class="text-warning small fw-bold text-uppercase mb-2">2. Kod va yechim</h6>
+          <div class="alert alert-secondary small py-2 js-format-help"></div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6 js-field" data-formats="code_writing find_bug fill_blank predict_output write_test">
+              <label class="form-label text-muted small fw-bold js-starter-label" for="f_starter">Boshlang'ich kod (talaba muharririda ochiladi)</label>
+              <textarea id="f_starter" name="starter_code" class="form-control form-control-custom font-code" rows="8" spellcheck="false">{{ task.starter_code|default:'' }}</textarea>
+            </div>
+            <div class="col-md-6 js-field" data-formats="code_writing find_bug fill_blank reorder write_test multiple_choice predict_output">
+              <label class="form-label text-warning small fw-bold js-solution-label" for="f_solution"><i class="bi bi-check2-circle me-1"></i>Etalon (to'g'ri) yechim</label>
+              <textarea id="f_solution" name="sample_solution" class="form-control form-control-custom font-code border-warning" rows="8" spellcheck="false">{{ task.sample_solution|default:'' }}</textarea>
+              <div class="form-text text-secondary" style="font-size:.72rem">Talabaga yechilgandan yoki 3 urinishdan keyin ko'rsatiladi. Testlarni tekshirish va natijalarni avtomatik to'ldirish uchun ham ishlatiladi.</div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3 js-field" data-formats="multiple_choice">
+            <div class="col-md-8">
+              <label class="form-label text-muted small fw-bold" for="f_choices">Variantlar (har qatorda bittadan) *</label>
+              <textarea id="f_choices" name="choice_options" class="form-control form-control-custom" rows="6" placeholder="list&#10;tuple&#10;str&#10;dict">{{ task.choice_options|default:'' }}</textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-muted small fw-bold" for="f_correct">To'g'ri variant raqam(lar)i *</label>
+              <input id="f_correct" type="text" name="correct_choices" value="{{ task.correct_choices|default:'' }}" class="form-control form-control-custom" placeholder="2,3">
+              <div class="form-text text-secondary" style="font-size:.72rem">1 dan boshlab sanang. Bir nechta bo'lsa vergul bilan: talabaga belgilash katakchalari ko'rinadi.</div>
+            </div>
+          </div>
+
+          <div class="mb-3 js-field" data-formats="write_test">
+            <label class="form-label text-muted small fw-bold" for="f_mutants">Xato variantlar *</label>
+            <textarea id="f_mutants" name="mutant_solutions" class="form-control form-control-custom font-code" rows="8" spellcheck="false" placeholder="def polindrommi(s):&#10;    return s == s[::-1]   # katta-kichik harfni hisobga olmaydi&#10;# ---&#10;def polindrommi(s):&#10;    return True">{{ task.mutant_solutions|default:'' }}</textarea>
+            <div class="form-text text-secondary" style="font-size:.72rem">Har bir xato implementatsiyani alohida <code># ---</code> qatori bilan ajrating. Talabaning assert'lari har birida yiqilishi kerak.</div>
+          </div>
+
+          <div class="row g-3 mb-3 js-field" data-formats="code_writing find_bug fill_blank">
+            <div class="col-md-6">
+              <label class="form-label text-info small fw-bold" for="f_fn">Majburiy funksiya nomi (ixtiyoriy)</label>
+              <input id="f_fn" type="text" name="required_function_name" value="{{ task.required_function_name|default:'' }}" class="form-control form-control-custom font-code" placeholder="solve">
+              <div class="form-text text-secondary" style="font-size:.72rem">Faqat Python. Ko'rsatilsa, talabaning funksiyasi har test kirishidagi argumentlar bilan chaqiriladi va <code>return</code> qiymati solishtiriladi.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-danger small fw-bold" for="f_forbidden">Taqiqlangan funksiyalar (vergul bilan)</label>
+              <input id="f_forbidden" type="text" name="forbidden_constructs" value="{{ task.forbidden_constructs|default:'' }}" class="form-control form-control-custom font-code" placeholder="sorted, sum, max">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3 js-field js-sql-only" data-formats="code_writing find_bug fill_blank">
+            <div class="col-md-9">
+              <label class="form-label text-muted small fw-bold" for="f_schema">SQL: jadvallar tavsifi (talabaga ko'rinadi)</label>
+              <textarea id="f_schema" name="sql_schema_info" class="form-control form-control-custom font-code" rows="3">{{ task.sql_schema_info|default:'' }}</textarea>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="sql_check_order" id="f_sqlorder" {% if task.sql_check_order %}checked{% endif %}>
+                <label class="form-check-label small text-light" for="f_sqlorder">Qatorlar tartibi muhim (ORDER BY)</label>
+              </div>
+            </div>
           </div>
 
           <div class="row g-3 mb-4">
             <div class="col-md-6">
-              <label class="form-label text-muted small fw-bold">Boshlang'ich Kod Shablon (Talaba uchun ixtiyoriy skeleton)</label>
-              <textarea name="starter_code" class="form-control form-control-custom font-code" rows="4" placeholder="# Boshlang'ich shablon...">{{ task.starter_code|default:'' }}</textarea>
+              <label class="form-label text-muted small fw-bold" for="f_h1">1-maslahat</label>
+              <input id="f_h1" type="text" name="hint_1" value="{{ task.hint_1|default:'' }}" class="form-control form-control-custom" maxlength="500">
             </div>
             <div class="col-md-6">
-              <label class="form-label text-muted small fw-bold">Namuna Yechim (3 urinishdan keyin ko'rinadi)</label>
-              <textarea name="sample_solution" class="form-control form-control-custom font-code" rows="4" placeholder="To'liq to'g'ri yechim...">{{ task.sample_solution|default:'' }}</textarea>
+              <label class="form-label text-muted small fw-bold" for="f_h2">2-maslahat</label>
+              <input id="f_h2" type="text" name="hint_2" value="{{ task.hint_2|default:'' }}" class="form-control form-control-custom" maxlength="500">
             </div>
           </div>
 
-          <!-- Test Keyslar Bo'limi -->
-          <div class="card-pysphere mb-4 p-3 bg-dark border border-secondary">
-            <h6 class="fw-bold text-warning mb-3"><i class="bi bi-shield-check me-2"></i>Tekshiruv Test Keyslari</h6>
-
-            {% if is_edit and test_cases %}
-            <div class="table-responsive-custom mb-3">
-              <table class="table-custom small">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Kirish (stdin)</th>
-                    <th>Kutilgan Chiqish (stdout)</th>
-                    <th>Turi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for tc in test_cases %}
-                  <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td><code>{{ tc.stdin|default:"(bo'sh)" }}</code></td>
-                    <td><code>{{ tc.expected_output }}</code></td>
-                    <td>
-                      {% if tc.is_hidden %}
-                        <span class="badge bg-secondary">Yashirin</span>
-                      {% else %}
-                        <span class="badge bg-success">Ochiq</span>
-                      {% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
+          <div class="js-field" data-formats="code_writing find_bug fill_blank predict_output reorder">
+            <h6 class="text-warning small fw-bold text-uppercase mb-2">3. Tekshiruv</h6>
+            <div class="alert alert-info small py-2 js-field" data-formats="predict_output">
+              «Natijani ayt»: 1-testning <strong>kutilgan natijasi</strong> — to'g'ri javob (kirishni bo'sh qoldiring). Python bo'lsa «Etalondan to'ldirish» kodni ishga tushirib javobni o'zi yozadi.
             </div>
-
-            <div class="border-top border-secondary pt-3">
-              <div class="text-muted small fw-bold mb-2">Qo'shimcha yangi test qo'shish:</div>
-              <div class="row g-2">
-                <div class="col-md-5">
-                  <input type="text" name="new_stdin" class="form-control form-control-custom font-code small" placeholder="Kirish qiymati (stdin)">
-                </div>
-                <div class="col-md-5">
-                  <input type="text" name="new_stdout" class="form-control form-control-custom font-code small" placeholder="Kutilgan natija (stdout)">
-                </div>
-                <div class="col-md-2 d-flex align-items-center">
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="new_is_hidden" id="new_is_hidden">
-                    <label class="form-check-label text-light small" for="new_is_hidden">Yashirin</label>
-                  </div>
-                </div>
-              </div>
+            <div class="alert alert-info small py-2 js-field" data-formats="reorder">
+              «Tartibga sol»: testlar ixtiyoriy. Kiritilsa, talaba tuzgan kod testlar bilan tekshiriladi; bo'lmasa etalondagi qatorlar tartibi bilan solishtiriladi.
             </div>
-
-            {% else %}
-            <!-- Yangi yaratishda 2 ta test keys -->
-            <div class="row g-2 mb-2">
-              <div class="col-12 text-muted small fw-bold">1-Test (Ochiq namuna — talabaga ko'rinadi):</div>
-              <div class="col-md-6">
-                <input type="text" name="stdin_1" class="form-control form-control-custom font-code small" placeholder="Kirish qiymati (stdin)">
-              </div>
-              <div class="col-md-6">
-                <input type="text" name="stdout_1" class="form-control form-control-custom font-code small" placeholder="Kutilgan chiqish (stdout)" required>
-              </div>
-            </div>
-
-            <div class="row g-2">
-              <div class="col-12 text-muted small fw-bold">2-Test (Yashirin nazorat testi):</div>
-              <div class="col-md-6">
-                <input type="text" name="stdin_2" class="form-control form-control-custom font-code small" placeholder="Kirish qiymati (stdin)">
-              </div>
-              <div class="col-md-6">
-                <input type="text" name="stdout_2" class="form-control form-control-custom font-code small" placeholder="Kutilgan chiqish (stdout)">
-              </div>
-            </div>
-            {% endif %}
+            {% include 'admin_panel/_test_rows.html' %}
           </div>
 
-          <div class="d-flex justify-content-between">
+          <div class="d-flex justify-content-between flex-wrap gap-2 border-top border-secondary pt-3">
             <a href="{% url 'admin_panel:lab_list' %}" class="btn btn-secondary-custom">Bekor qilish</a>
-            <button type="submit" class="btn btn-orange px-4">
-              <i class="bi bi-save me-1"></i> Saqlash va Nashr qilish
-            </button>
+            <div class="d-flex gap-2 flex-wrap">
+              <button type="submit" name="action" value="fill_expected" class="btn btn-outline-info js-field" data-formats="code_writing find_bug fill_blank predict_output" formnovalidate>
+                <i class="bi bi-magic me-1"></i> Etalondan to'ldirish
+              </button>
+              <button type="submit" name="action" value="check" class="btn btn-outline-success js-field" data-formats="code_writing find_bug fill_blank" formnovalidate>
+                <i class="bi bi-clipboard-check me-1"></i> Etalonni tekshirish
+              </button>
+              <button type="submit" name="action" value="save_continue" class="btn btn-outline-warning">
+                <i class="bi bi-save2 me-1"></i> Saqlash va qolish
+              </button>
+              <button type="submit" name="action" value="publish" class="btn btn-success px-4" title="Saqlaydi va talabalarga ko'rsatadi (oldin to'liqligi tekshiriladi)">
+                <i class="bi bi-send-check me-1"></i> Saqlash va nashr qilish
+              </button>
+              <button type="submit" name="action" value="save" class="btn btn-orange px-4">
+                <i class="bi bi-save me-1"></i> Saqlash
+              </button>
+            </div>
           </div>
         </form>
       </div>
     </div>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const fmt = document.getElementById('f_format');
+  const lang = document.getElementById('f_language');
+  const help = document.querySelector('.js-format-help');
+  const starterLabel = document.querySelector('.js-starter-label');
+  const solutionLabel = document.querySelector('.js-solution-label');
+  const HELP = {
+    code_writing: "Talaba kodni noldan yozadi. Boshlang'ich kod — ixtiyoriy shablon (yechim yozmang!). Testlar majburiy.",
+    find_bug: "Boshlang'ich kodga ATAYLAB XATOLI kodni yozing. Talaba xatoni topib tuzatadi. Testlar majburiy.",
+    fill_blank: "Boshlang'ich kodda talaba to'ldirishi kerak bo'lgan joylarni ___ bilan belgilang. Testlar majburiy.",
+    predict_output: "Talabaga «Boshlang'ich kod» maydonidagi kod ko'rsatiladi; u ishga tushirmasdan natijani yozadi.",
+    multiple_choice: "Variantlar va to'g'ri javob raqamlarini kiriting. Etalon yechim maydoniga tushuntirish yozishingiz mumkin.",
+    reorder: "Etalon yechimga kodni TO'G'RI tartibda yozing — talabaga qatorlar aralashtirilgan holda ko'rsatiladi.",
+    write_test: "Etalon yechimga TO'G'RI funksiyani, «Xato variantlar»ga xato implementatsiyalarni yozing. Talaba assert'lar yozadi."
+  };
+  function update() {
+    const f = fmt.value;
+    document.querySelectorAll('.js-field').forEach(el => {
+      const list = (el.dataset.formats || '').split(' ');
+      el.classList.toggle('d-none', !list.includes(f));
+    });
+    const code = (lang.selectedOptions[0] && lang.selectedOptions[0].dataset.code) || '';
+    document.querySelectorAll('.js-sql-only').forEach(el => { if (code !== 'sql') el.classList.add('d-none'); });
+    help.textContent = HELP[f] || '';
+    starterLabel.textContent = f === 'predict_output' ? "Talabaga ko'rsatiladigan kod *" :
+      (f === 'find_bug' ? "Xatoli kod (talaba tuzatadi) *" : (f === 'fill_blank' ? "Bo'shliqli kod (___ bilan) *" :
+      (f === 'write_test' ? "Talaba uchun boshlang'ich testlar shabloni" : "Boshlang'ich kod (talaba muharririda ochiladi)")));
+    solutionLabel.innerHTML = '<i class="bi bi-check2-circle me-1"></i>' + (f === 'reorder' ? "To'g'ri tartibdagi kod *" :
+      (f === 'write_test' ? "To'g'ri funksiya *" : (f === 'multiple_choice' ? "Tushuntirish (ixtiyoriy)" : "Etalon (to'g'ri) yechim")));
+  }
+  fmt.addEventListener('change', update);
+  lang.addEventListener('change', update);
+  update();
+  // Saqlanmagan o'zgarishlar haqida ogohlantirish
+  const form = document.getElementById('labForm');
+  let dirty = false;
+  form.addEventListener('input', () => { dirty = true; });
+  form.addEventListener('submit', () => { dirty = false; });
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+});
+</script>
 {% endblock %}

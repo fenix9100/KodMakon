@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Qulflangan topshiriq — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="app-card text-center p-4 p-md-5 border-warning">
+        <div class="display-3 text-warning mb-3">
+          <i class="bi bi-lock-fill"></i>
+        </div>
+        <h4 class="fw-bold brand-font text-light mb-2">
+          {% if task %}«{{ task.title }}» laboratoriyasi hozircha qulflangan{% elif assignment %}«{{ assignment.title }}» vazifasi hozircha qulflangan{% else %}Topshiriq qulflangan{% endif %}
+        </h4>
+        <div class="alert alert-dark border-warning bg-dark text-warning small my-3 text-start">
+          <i class="bi bi-info-circle-fill me-2"></i><strong>Sababi:</strong> {{ lock_reason }}
+        </div>
+        <p class="text-secondary small mb-4">
+          Amaliy laboratoriya va vazifalarni bajarish uchun avval biriktirilgan kitobning barcha bob va o'quv materiallarini oxirigacha (kamida 90% skroll yoki video ko'rish orqali) o'qib tugatishingiz zarur.
+        </p>
+
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+          {% if blocking_book %}
+            {% with first_ch=blocking_book.chapters.first first_mat=blocking_book.materials.first %}
+              {% if first_ch %}
+                <a href="{% url 'courses:chapter_read' blocking_book.slug first_ch.slug %}" class="btn btn-orange">
+                  <i class="bi bi-book-half me-1"></i> «{{ blocking_book.title }}» kitobini o'qish
+                </a>
+              {% elif first_mat %}
+                <a href="{% url 'courses:material_read' blocking_book.slug first_mat.slug %}" class="btn btn-orange">
+                  <i class="bi bi-file-earmark-play me-1"></i> «{{ blocking_book.title }}» materiallarini ochish
+                </a>
+              {% endif %}
+            {% endwith %}
+          {% endif %}
+          <a href="{% url 'courses:paths' %}" class="btn btn-secondary-custom">
+            <i class="bi bi-compass me-1"></i> O'quv yo'llari
+          </a>
+          <a href="{% url 'courses:catalog' %}" class="btn btn-secondary-custom">
+            <i class="bi bi-book me-1"></i> Kitoblar katalogi
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

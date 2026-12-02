@@ -15,12 +15,16 @@ sys.path.insert(0, str(BASE_DIR / 'apps'))
 # Load environment variables
 load_dotenv(BASE_DIR / '.env')
 
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-university-key-dev-default-12345')
+from django.core.exceptions import ImproperlyConfigured
 
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+SECRET_KEY = os.getenv('SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    raise ImproperlyConfigured("SECRET_KEY muhit o'zgaruvchisi (.env faylida) ko'rsatilmagan!")
 
-ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost,testserver').split(',') if h.strip()]
-if 'testserver' not in ALLOWED_HOSTS:
+DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('true', '1', 'yes')
+
+ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
+if (DEBUG or 'test' in sys.argv) and 'testserver' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('testserver')
 
 # Application definition
@@ -47,6 +51,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'apps.accounts.locale_middleware.CookieLocaleMiddleware',
+    'apps.accounts.middleware.DailyActivityMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -113,6 +119,11 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Internationalization
 LANGUAGE_CODE = 'uz'
+LANGUAGES = [('uz', "O'zbekcha")]
+LOCALE_PATHS = [BASE_DIR / 'locale']
+LANGUAGE_COOKIE_NAME = 'km_lang'
+LANGUAGE_COOKIE_AGE = 60 * 60 * 24 * 365
+LANGUAGE_COOKIE_SAMESITE = 'Lax'
 TIME_ZONE = 'Asia/Tashkent'
 USE_I18N = True
 USE_TZ = True
@@ -121,6 +132,7 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+ASSET_VERSION = '20261202-v6'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -131,8 +143,63 @@ LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'accounts:cabinet'
 LOGOUT_REDIRECT_URL = 'courses:catalog'
 
-# Laboratory Sandbox Settings
+# Sayt nomi (brend) — bir joyda o'zgartiriladi, barcha sahifalarda ishlatiladi
+SITE_NAME = os.getenv('SITE_NAME', 'KodMakon')
+SITE_TAGLINE = os.getenv('SITE_TAGLINE', "Universitetning dasturlash va masofaviy ta'lim platformasi")
+
+# Laboratory Sandbox & Account Settings
 EXECUTION_TIMEOUT_SECONDS = int(os.getenv('EXECUTION_TIMEOUT_SECONDS', '4'))
 MAX_MEMORY_MB = int(os.getenv('MAX_MEMORY_MB', '128'))
 MAX_OUTPUT_BYTES = int(os.getenv('MAX_OUTPUT_BYTES', '65536'))
 CPP_COMPILER_PATH = os.getenv('CPP_COMPILER_PATH', '')
+CPP_STANDARD = os.getenv('CPP_STANDARD', 'c++23')
+MAX_ACTIVE_DEVICES = int(os.getenv('MAX_ACTIVE_DEVICES', '2'))
+
+# C++ va Java mashina kodini konteynersiz to'liq izolyatsiya qilib bo'lmaydi.
+# Faqat ijro serveri Docker/VM ichida bo'lsa True qiling.
+SANDBOX_ALLOW_NATIVE = os.getenv('SANDBOX_ALLOW_NATIVE', 'False').strip().lower() in ('true', '1', 'yes')
+GO_COMPILER_PATH = os.getenv('GO_COMPILER_PATH', '')
+NODE_RUNTIME_PATH = os.getenv('NODE_RUNTIME_PATH', '')
+
+# So'rovlarni cheklash (brute-force va kod ijrosi spamiga qarshi)
+LOGIN_RATE_LIMIT = int(os.getenv('LOGIN_RATE_LIMIT', '8'))          # 10 daqiqada urinishlar
+CODE_RUN_RATE_LIMIT = int(os.getenv('CODE_RUN_RATE_LIMIT', '20'))   # 1 daqiqada Run/Submit
+
+CACHES = {
+    'default': {
+        'BACKEND': os.getenv('CACHE_BACKEND', 'django.core.cache.backends.locmem.LocMemCache'),
+        'LOCATION': os.getenv('CACHE_LOCATION', 'pysphere-default'),
+    }
+}
+
+# Sessiya va cookie xavfsizligi
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_AGE = int(os.getenv('SESSION_COOKIE_AGE', str(60 * 60 * 24 * 14)))
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'True').lower() in ('true', '1', 'yes')
+    CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False').lower() in ('true', '1', 'yes')
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '0'))
+    if os.getenv('USE_X_FORWARDED_PROTO', 'False').lower() in ('true', '1', 'yes'):
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
+# Material yuklash va o'qish progressi sozlamalari
+MAX_MATERIAL_FILE_SIZE_MB = int(os.getenv('MAX_MATERIAL_FILE_SIZE_MB', '50'))
+MATERIAL_COMPLETION_THRESHOLD = int(os.getenv('MATERIAL_COMPLETION_THRESHOLD', '90'))
+ALLOWED_MATERIAL_EXTENSIONS = {
+    'pdf': {'.pdf'},
+    'docx': {'.docx', '.doc'},
+    'pptx': {'.pptx', '.ppt'},
+    'html': {'.html', '.htm'},
+    'video': {'.mp4', '.webm', '.ogg', '.mov'},
+    'text': {'.txt', '.md'},
+    'other': {'.zip', '.rar', '.7z', '.xlsx', '.xls', '.csv', '.txt', '.py', '.sql', '.cpp', '.java', '.go', '.json', '.pdf', '.docx', '.pptx'},
+}

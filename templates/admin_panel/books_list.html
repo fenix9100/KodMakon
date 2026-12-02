@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Kitoblar Boshqaruvi — PySphere Universiteti{% endblock %}
+{% block title %}Kitoblar Boshqaruvi — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -12,9 +12,12 @@
           <li class="breadcrumb-item active">Kitoblar</li>
         </ol>
       </nav>
-      <h3 class="fw-bold brand-font mb-0">Kitoblar va Boblar Boshqaruvi</h3>
+      <h3 class="fw-bold brand-font mb-0">Kitoblar, Boblar va Materiallar Boshqaruvi</h3>
     </div>
-    <div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'admin_panel:paths_list' %}" class="btn btn-outline-warning btn-sm">
+        <i class="bi bi-compass me-1"></i> O'quv yo'llari
+      </a>
       <a href="{% url 'admin_panel:book_create' %}" class="btn btn-orange btn-sm">
         <i class="bi bi-plus-lg me-1"></i> Yangi Kitob qo'shish
       </a>
@@ -22,17 +25,17 @@
   </div>
 
   <!-- Kitoblar Jadvali -->
-  <div class="card-pysphere p-4">
+  <div class="app-card p-4">
     <div class="table-responsive-custom">
       <table class="table-custom">
         <thead>
           <tr>
             <th>Tartib</th>
             <th>Kitob Nomi</th>
-            <th>Yo'nalish / Bo'lim</th>
-            <th>Boblar soni</th>
+            <th>Til / Bo'lim</th>
+            <th>Boblar & Materiallar</th>
+            <th>Biriktirilgan amaliyot</th>
             <th>Holati</th>
-            <th>Kirish ruxsati</th>
             <th class="text-end">Amallar</th>
           </tr>
         </thead>
@@ -42,40 +45,57 @@
             <td class="text-secondary fw-bold">#{{ book.order }}</td>
             <td>
               <div class="fw-bold text-light">{{ book.title }}</div>
-              <div class="text-secondary small">/kitoblar/{{ book.slug }}/</div>
-            </td>
-            <td>
-              <span class="badge-custom badge-dark">{{ book.section.name }}</span>
-            </td>
-            <td>
-              <a href="{% url 'admin_panel:chapters_list' book.slug %}" class="badge-custom badge-blue text-decoration-none">
-                <i class="bi bi-file-earmark-text me-1"></i> {{ book.chapters.count }} ta bob
-              </a>
-            </td>
-            <td>
-              {% if book.status == 'published' %}
-                <span class="badge-custom badge-green"><i class="bi bi-check-circle me-1"></i> Nashr qilingan</span>
-              {% elif book.status == 'draft' %}
-                <span class="badge-custom badge-orange"><i class="bi bi-pencil me-1"></i> Qoralama</span>
-              {% else %}
-                <span class="badge-custom badge-dark">Arxivlangan</span>
+              {% if book.author %}
+                <div class="text-warning small">{{ book.author }}{% if book.license_name %} &bull; <span class="text-info">{{ book.license_name }}</span>{% endif %}</div>
               {% endif %}
+              <div class="text-secondary small">
+                /kitoblar/{{ book.slug }}/
+                {% if book.source_url %}
+                  &bull; <a href="{{ book.source_url }}" target="_blank" rel="noopener" class="text-info text-decoration-none">Manba <i class="bi bi-box-arrow-up-right"></i></a>
+                {% endif %}
+              </div>
             </td>
             <td>
-              {% if book.is_public_free %}
-                <span class="badge-custom badge-green small">Barchaga ochiq</span>
-              {% else %}
-                <span class="badge-custom badge-dark small">Faqat talabalar</span>
+              {% if book.language %}
+                <span class="badge-custom badge-blue">{{ book.language.name }}</span>
               {% endif %}
+              <div class="text-muted small mt-1">{{ book.section.name }}</div>
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-1">
+                <a href="{% url 'admin_panel:chapters_list' book.slug %}" class="badge-custom badge-blue text-decoration-none">
+                  <i class="bi bi-file-earmark-text me-1"></i> {{ book.chapters.count }} ta bob
+                </a>
+                <a href="{% url 'admin_panel:materials_list' book.slug %}" class="badge-custom badge-orange text-decoration-none">
+                  <i class="bi bi-folder2-open me-1"></i> {{ book.materials.count }} ta material
+                </a>
+              </div>
+            </td>
+            <td>
+              <span class="text-secondary small">
+                {{ book.lab_tasks.count }} lab &bull; {{ book.assignments.count }} vazifa
+              </span>
+            </td>
+            <td>
+              {% include 'admin_panel/_status_toggle.html' with kind='book' obj=book %}
             </td>
             <td class="text-end">
-              <div class="btn-group btn-group-sm">
-                <a href="{% url 'admin_panel:chapters_list' book.slug %}" class="btn btn-outline-warning" title="Boblar">
+              <div class="d-inline-flex gap-1 align-items-center flex-wrap justify-content-end">
+                <a href="{% url 'admin_panel:chapters_list' book.slug %}" class="btn btn-sm btn-outline-warning" title="Markdown Boblar">
                   <i class="bi bi-list-ol"></i> Boblar
                 </a>
-                <a href="{% url 'admin_panel:book_edit' book.slug %}" class="btn btn-secondary-custom" title="Tahrirlash">
+                <a href="{% url 'admin_panel:materials_list' book.slug %}" class="btn btn-sm btn-outline-info" title="PDF, DOCX, PPTX, Video, HTML Materiallar">
+                  <i class="bi bi-file-earmark-richtext"></i> Materiallar
+                </a>
+                <a href="{% url 'admin_panel:book_edit' book.slug %}" class="btn btn-sm btn-secondary-custom btn-icon-sm" title="Tahrirlash">
                   <i class="bi bi-pencil"></i>
                 </a>
+                <form method="post" action="{% url 'admin_panel:book_delete' book.slug %}" class="d-inline" onsubmit="return confirm('Rostdan ham «{{ book.title|escapejs }}» kitobini o\'chirmoqchimisiz? Diqqat: kitob o\'chirilsa, uning barcha boblari ({{ book.chapters.count }} ta) va materiallari ({{ book.materials.count }} ta) ham birga o\'chib ketadi!');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger btn-icon-sm" title="O'chirish">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
               </div>
             </td>
           </tr>

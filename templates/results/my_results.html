@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Mening Natijalarim — PySphere Universiteti{% endblock %}
+{% block title %}Mening Natijalarim — {{ site_name }}{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -10,24 +10,28 @@
       <p class="text-secondary small mb-0">Barcha topshirilgan laboratoriya yechimlari va urinishlar tarixi.</p>
     </div>
 
-    <div class="d-flex gap-3">
-      <div class="card-pysphere py-2 px-3 text-center">
+    <div class="d-flex gap-3 flex-wrap">
+      <div class="app-card py-2 px-3 text-center">
         <div class="fw-bold text-light fs-5">{{ total_attempts }}</div>
-        <div class="text-secondary small" style="font-size: 0.8rem;">Jami urinish</div>
+        <div class="text-secondary small" style="font-size: 0.8rem;">Lab urinishlar</div>
       </div>
-      <div class="card-pysphere py-2 px-3 text-center">
+      <div class="app-card py-2 px-3 text-center">
         <div class="fw-bold text-success fs-5">{{ accepted_attempts }}</div>
         <div class="text-secondary small" style="font-size: 0.8rem;">Muvaffaqiyatli</div>
       </div>
-      <div class="card-pysphere py-2 px-3 text-center">
+      <div class="app-card py-2 px-3 text-center">
         <div class="fw-bold text-warning fs-5">{{ solved_problems_count }}</div>
-        <div class="text-secondary small" style="font-size: 0.8rem;">Yechilgan masala</div>
+        <div class="text-secondary small" style="font-size: 0.8rem;">Yechilgan lab</div>
+      </div>
+      <div class="app-card py-2 px-3 text-center">
+        <div class="fw-bold text-info fs-5">{{ passed_assignments_count }}</div>
+        <div class="text-secondary small" style="font-size: 0.8rem;">O'tilgan vazifa</div>
       </div>
     </div>
   </div>
 
   <!-- Natijalar jadvali -->
-  <div class="card-pysphere">
+  <div class="app-card">
     <div class="table-responsive-custom">
       <table class="table-custom">
         <thead>
@@ -78,7 +82,7 @@
           </tr>
           <!-- Collapsible code & error -->
           <tr class="collapse" id="subCode{{ sub.id }}">
-            <td colspan="7" class="bg-black p-3">
+            <td colspan="7" class="p-3" style="background: var(--code-bg); color: var(--code-text);">
               {% if sub.compiler_output %}
                 <div class="mb-2">
                   <span class="text-danger small fw-bold">Kompilyator xabari:</span>
@@ -92,14 +96,65 @@
                 </div>
               {% endif %}
               <div>
-                <span class="text-muted small fw-bold">Yuborilgan kod:</span>
-                <pre class="text-light small mb-0 font-code">{{ sub.code }}</pre>
+                <span class="small fw-bold" style="color: #94a3b8;">Yuborilgan kod:</span>
+                <pre class="small mb-0 font-code" style="color: var(--code-text);">{{ sub.code }}</pre>
               </div>
             </td>
           </tr>
           {% empty %}
           <tr>
             <td colspan="7" class="text-center text-muted py-4">Hozircha laboratoriya topshiriqlari yuborilmagan.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Vazifalar va Sinovlar natijalari -->
+  <div class="app-card mt-4">
+    <h5 class="fw-bold text-light mb-3 brand-font">
+      <i class="bi bi-journal-check me-2 text-info"></i>Vazifalar va Sinovlar natijalari
+    </h5>
+    <div class="table-responsive-custom">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Topshiriq</th>
+            <th>Turi</th>
+            <th>Ball</th>
+            <th>Holati</th>
+            <th>O'qituvchi / Tekshiruv izohi</th>
+            <th>Vaqti</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for asub in assignment_submissions %}
+          <tr>
+            <td class="fw-bold">
+              <a href="{% url 'courses:assignment_detail' asub.assignment.slug %}" class="text-light text-decoration-none">
+                {{ asub.assignment.title }}
+              </a>
+            </td>
+            <td>
+              <span class="badge-custom {% if asub.assignment.assignment_type == 'homework' %}badge-green{% else %}badge-orange{% endif %} small">
+                {{ asub.assignment.get_assignment_type_display }}
+              </span>
+            </td>
+            <td class="fw-bold {% if asub.is_passed %}text-success{% else %}text-warning{% endif %}">{{ asub.score }}%</td>
+            <td>
+              {% if asub.is_passed %}
+                <span class="badge-custom badge-green"><i class="bi bi-check-lg"></i> O'tdi</span>
+              {% else %}
+                <span class="badge-custom badge-orange"><i class="bi bi-clock"></i> Tekshiruvda / O'tmadi</span>
+              {% endif %}
+            </td>
+            <td class="text-secondary small">{{ asub.feedback|default:"—" }}</td>
+            <td class="text-secondary small">{{ asub.submitted_at|date:"d.m.Y H:i" }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">Hozircha vazifa yoki sinov topshirilmagan.</td>
           </tr>
           {% endfor %}
         </tbody>

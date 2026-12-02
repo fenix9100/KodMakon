@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if is_edit %}O'quv yo'lini tahrirlash{% else %}Yangi o'quv yo'li{% endif %} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}">Boshqaruv</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'admin_panel:paths_list' %}">O'quv yo'llari</a></li>
+      <li class="breadcrumb-item active">{% if is_edit %}Tahrirlash{% else %}Yangi{% endif %}</li>
+    </ol>
+  </nav>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold mb-0">{% if is_edit %}«{{ path.title }}»{% else %}Yangi o'quv yo'li{% endif %}</h1>
+    {% if is_edit %}<a href="{% url 'courses:path_detail' path.slug %}" target="_blank" class="btn btn-sm btn-outline-info"><i class="bi bi-eye"></i> Talaba ko'rinishi</a>{% endif %}
+  </div>
+
+  <form method="post" id="pathForm">
+    {% csrf_token %}
+    <input type="hidden" name="builder" value="0" id="builderFlag">
+    <div class="row g-3 g-lg-4">
+      <!-- Chap: asosiy ma'lumotlar -->
+      <div class="col-lg-4">
+        <div class="app-card">
+          <div class="form-section-title"><span class="num">1</span>Asosiy</div>
+          <div class="mb-3">
+            <label class="form-label" for="p_title">Nomi *</label>
+            <input id="p_title" type="text" name="title" value="{{ path.title|default:'' }}" class="form-control" placeholder="Masalan: Python — noldan backendgacha" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="p_desc">Kim uchun va nima beradi? *</label>
+            <textarea id="p_desc" name="description" rows="4" class="form-control" placeholder="Masalan: Dasturlashni endi boshlayotganlar uchun. Oxirida oddiy veb-ilova yoza olasiz." required>{{ path.description|default:'' }}</textarea>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label" for="p_lang">Til</label>
+              <select id="p_lang" name="language" class="form-select">
+                <option value="">Umumiy</option>
+                {% for lang in languages %}<option value="{{ lang.id }}" {% if path.language_id == lang.id %}selected{% endif %}>{{ lang.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="p_status">Holati</label>
+              <select id="p_status" name="status" class="form-select">
+                <option value="draft" {% if path.status == 'draft' or not is_edit %}selected{% endif %}>Qoralama</option>
+                <option value="published" {% if path.status == 'published' %}selected{% endif %}>Nashr qilingan</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="enforce_sequential" id="p_seq" {% if path.enforce_sequential %}checked{% endif %}>
+            <label class="form-check-label small fw-semibold" for="p_seq">Qadamlarni qat'iy ketma-ket ochish</label>
+          </div>
+          <p class="small text-muted mb-3">O'chiq bo'lsa: kitob va materiallar istalgan tartibda o'qiladi, lab va vazifalar esa barcha <b>majburiy</b> o'qishlar tugagach ochiladi.</p>
+          <details>
+            <summary class="small fw-semibold text-secondary" style="cursor:pointer">Qo'shimcha sozlamalar</summary>
+            <div class="row g-2 mt-1">
+              <div class="col-12">
+                <label class="form-label" for="p_sec">Bo'lim</label>
+                <select id="p_sec" name="section" class="form-select">
+                  <option value="">Umumiy</option>
+                  {% for sec in sections %}<option value="{{ sec.id }}" {% if path.section_id == sec.id %}selected{% endif %}>{{ sec.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-6"><label class="form-label" for="p_order">Tartib</label><input id="p_order" type="number" name="order" value="{{ path.order|default:1 }}" class="form-control" min="0" max="10000"></div>
+              <div class="col-6"><label class="form-label" for="p_slug">Slug</label><input id="p_slug" type="text" name="slug" value="{{ path.slug|default:'' }}" class="form-control" placeholder="avtomatik"></div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- O'ng: konstruktor -->
+      <div class="col-lg-8">
+        <div class="app-card mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="form-section-title mb-0"><span class="num">2</span>Yo'l qadamlari <span class="text-muted fw-normal text-lowercase" id="stepCount"></span></div>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="clearSteps"><i class="bi bi-x-lg"></i> Tozalash</button>
+          </div>
+          <p class="small text-muted mb-3">Pastdan element qo'shing, ⠿ tutqichdan sudrab yoki ↑↓ tugmalari bilan tartiblang. Talaba qadamlarni shu tartibda ko'radi.</p>
+          <ol class="builder-list" id="builderList"></ol>
+          <div class="builder-empty" id="builderEmpty">Hali qadam yo'q — pastdagi ro'yxatdan qo'shing.</div>
+        </div>
+
+        <div class="app-card">
+          <div class="form-section-title"><span class="num">3</span>Qadam qo'shish</div>
+          <div class="picker-tabs mb-2" role="tablist">
+            <button type="button" class="active" data-tab="book"><i class="bi bi-book"></i> Kitoblar</button>
+            <button type="button" data-tab="material"><i class="bi bi-file-earmark-richtext"></i> Materiallar</button>
+            <button type="button" data-tab="lab"><i class="bi bi-cpu"></i> Lab</button>
+            <button type="button" data-tab="assignment"><i class="bi bi-journal-check"></i> Vazifalar</button>
+          </div>
+          <div class="d-flex gap-2 align-items-center flex-wrap">
+            <input type="search" id="pickerSearch" class="form-control form-control-sm" placeholder="Qidirish..." style="max-width: 320px;">
+            <div class="form-check small mb-0" id="withChildrenWrap">
+              <input class="form-check-input" type="checkbox" id="withChildren" checked>
+              <label class="form-check-label" for="withChildren">Kitobga biriktirilgan lab va vazifalarni ham qo'shish</label>
+            </div>
+          </div>
+          <div class="picker-list" id="pickerList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-between gap-2 mt-4">
+      <a href="{% url 'admin_panel:paths_list' %}" class="btn btn-secondary-custom">Orqaga</a>
+      <div class="d-flex gap-2">
+        <button type="submit" name="save_and_continue" value="1" class="btn btn-secondary-custom"><i class="bi bi-check2"></i> Saqlash va qolish</button>
+        <button type="submit" class="btn btn-orange px-4"><i class="bi bi-check2-all"></i> Saqlash</button>
+      </div>
+    </div>
+  </form>
+</div>
+{{ builder_data|json_script:"builderData" }}
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/path_builder.js' %}?v={{ asset_version }}"></script>{% endblock %}

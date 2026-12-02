@@ -105,7 +105,11 @@ class TestFlowA(TestCase):
         self.assertEqual(resp_lab.status_code, 200)
         self.assertContains(resp_lab, "Java: Car sinfini yaratish")
 
-        # 10. Talaba Uy vazifalari (/vazifa/) va Sinovlar (/sinov/) sahifalarini ochadi
+        # 10. Admin uy vazifasini qo'shadi (bo'sh bazaga demo ma'lumot avtomatik qo'shilmaydi),
+        # talaba Uy vazifalari (/vazifa/) va Sinovlar (/sinov/) sahifalarini ochadi
+        from apps.courses.models import Assignment
+        Assignment.objects.create(slug='uv-01', title="1-uy vazifasi: Java OOP", description="Test",
+                                  status=ContentStatus.PUBLISHED)
         resp_vazifa = self.client.get('/vazifa/')
         self.assertEqual(resp_vazifa.status_code, 200)
         self.assertContains(resp_vazifa, "Uy Vazifalari")

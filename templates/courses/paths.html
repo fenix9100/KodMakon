@@ -1,58 +1,68 @@
 {% extends 'base.html' %}
-{% block title %}O'quv Yo'llari — PySphere Universiteti{% endblock %}
+{% block title %}O'quv yo'llari — {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-  <div class="text-center mb-5">
-    <div class="badge-custom badge-orange mb-2">
-      <i class="bi bi-compass"></i> Yo'nalishlar xaritasi
+<div class="container py-3 py-lg-4">
+  <header class="page-header">
+    <div>
+      <span class="badge-custom badge-orange mb-2"><i class="bi bi-signpost-split-fill"></i> Bosqichma-bosqich xarita</span>
+      <h1 class="fw-bold">O'quv yo'llari</h1>
+      <p class="text-secondary mb-0" style="max-width: 640px;">
+        Nimadan boshlashni bilmasangiz — o'zingizga mos yo'lni tanlang. Har bir yo'l kitoblar, laboratoriya va vazifalarni mantiqiy ketma-ketlikda beradi.
+      </p>
     </div>
-    <h2 class="display-6 fw-bold brand-font mb-2">Kitoblarni qaysi tartibda o'qish kerak?</h2>
-    <p class="text-secondary mx-auto" style="max-width: 600px;">
-      Noldan boshlab professional dasturchi va sun'iy intellekt muhandisi darajasigacha bo'lgan yo'nalishlar.
-    </p>
-  </div>
+    <div class="page-actions">
+      <a href="{% url 'courses:catalog' %}" class="btn btn-sm btn-secondary-custom"><i class="bi bi-book"></i> Kitoblar katalogi</a>
+    </div>
+  </header>
 
-  <div class="row g-4 justify-content-center">
-    {% for path in paths %}
-    <div class="col-lg-6">
-      <div class="card-pysphere h-100">
-        <div class="d-flex align-items-center gap-3 mb-3">
-          <div class="fs-1 text-warning"><i class="bi {{ path.icon }}"></i></div>
-          <div>
-            <h4 class="fw-bold mb-1">{{ path.title }}</h4>
-            <p class="text-secondary small mb-0">{{ path.description }}</p>
+  <div class="row g-3 g-lg-4">
+    {% for pdata in paths_data %}
+    {% with path=pdata.path %}
+    <div class="col-md-6 col-xl-4">
+      <a href="{% url 'courses:path_detail' path.slug %}" class="app-card path-card h-100">
+        <div class="d-flex align-items-start gap-3 mb-3">
+          <span class="path-icon"><i class="bi {{ path.icon|default:'bi-signpost-split' }}"></i></span>
+          <div class="min-w-0 flex-grow-1">
+            <h2 class="h5 fw-bold mb-1 text-light">{{ path.title }}</h2>
+            <div class="d-flex flex-wrap gap-1">
+              {% if path.language %}<span class="badge-custom badge-blue">{{ path.language.name }}</span>{% endif %}
+              <span class="badge-custom badge-dark">{{ pdata.total_count }} qadam</span>
+              {% if path.enforce_sequential %}<span class="badge-custom badge-dark" title="Qadamlar ketma-ket ochiladi"><i class="bi bi-sort-numeric-down"></i> Ketma-ket</span>{% endif %}
+            </div>
+          </div>
+          <div class="progress-ring" style="--p: {{ pdata.percent }};" aria-label="{{ pdata.percent }}% bajarilgan">
+            <span>{{ pdata.percent }}%</span>
           </div>
         </div>
+        <p class="text-secondary small mb-3 path-desc">{{ path.description }}</p>
 
-        <div class="d-flex flex-column gap-3 mt-4">
-          {% for item in path.items.all %}
-          <div class="p-3 rounded bg-dark border border-secondary d-flex align-items-center gap-3">
-            <div class="badge bg-warning text-dark fs-6 rounded-circle" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
-              {{ item.step_number }}
-            </div>
-            <div class="flex-grow-1">
-              {% with first_ch=item.book.chapters.first %}
-              {% if first_ch %}
-              <a href="{% url 'courses:chapter_read' item.book.slug first_ch.slug %}" class="fw-bold text-light text-decoration-none">
-                {{ item.book.title }}
-              </a>
-              {% else %}
-              <span class="fw-bold text-light">{{ item.book.title }}</span>
-              <span class="badge bg-secondary text-light ms-1 small">Tez kunda</span>
-              {% endif %}
-              {% endwith %}
-              <div class="text-secondary small">{{ item.note|default:item.book.section.name }}</div>
-            </div>
-            <i class="bi bi-chevron-right text-secondary"></i>
-          </div>
+        <div class="path-mini-steps mb-3" aria-hidden="true">
+          {% for s in pdata.steps|slice:":8" %}
+            <span class="mini-step {{ s.status }}" title="{{ s.title }}">
+              {% if s.type == 'lab' %}<i class="bi bi-cpu"></i>{% elif s.type == 'assignment' %}<i class="bi bi-journal-check"></i>{% elif s.type == 'material' %}<i class="bi bi-file-earmark-richtext"></i>{% else %}<i class="bi bi-book"></i>{% endif %}
+            </span>
           {% endfor %}
+          {% if pdata.total_count > 8 %}<span class="text-muted small">+{{ pdata.total_count|add:"-8" }}</span>{% endif %}
         </div>
-      </div>
+
+        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+          <span class="small text-muted">{{ pdata.completed_count }} / {{ pdata.total_count }} bajarildi</span>
+          <span class="btn btn-sm btn-orange">
+            {% if pdata.percent == 100 %}<i class="bi bi-trophy-fill"></i> Tugatilgan{% elif pdata.completed_count %}<i class="bi bi-play-fill"></i> Davom etish{% else %}Boshlash <i class="bi bi-arrow-right"></i>{% endif %}
+          </span>
+        </div>
+      </a>
     </div>
+    {% endwith %}
     {% empty %}
-    <div class="col-12 text-center py-5">
-      <p class="text-muted">Hozircha o'quv yo'llari shakllantirilmoqda.</p>
+    <div class="col-12">
+      <div class="state is-info">
+        <div class="state-ico"><i class="bi bi-signpost-split"></i></div>
+        <h2>Hozircha o'quv yo'li yo'q</h2>
+        <p>Kitoblarni o'zingiz tanlab o'qishingiz mumkin.</p>
+        <a href="{% url 'courses:catalog' %}" class="btn btn-orange"><i class="bi bi-book"></i> Kitoblarga o'tish</a>
+      </div>
     </div>
     {% endfor %}
   </div>

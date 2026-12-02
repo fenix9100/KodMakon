@@ -1,90 +1,70 @@
 {% extends 'base.html' %}
-{% block title %}Faollar Jadvali — PySphere Universiteti{% endblock %}
+{% block title %}Faollar jadvali — {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 900px;">
-  <!-- Sarlavha -->
+<div class="container py-3 py-lg-4" style="max-width: 920px;">
   <div class="text-center mb-4">
-    <div class="badge-custom badge-orange mb-2">
-      <i class="bi bi-trophy-fill"></i> Reyting & Peshqadamlar
-    </div>
-    <h2 class="display-6 fw-bold brand-font mb-1">Faollar jadvali</h2>
-    <p class="text-muted small">Universitetning eng tirishqoq talabalari va ularning yutuqlari</p>
-  </div>
+    <span class="badge-custom badge-orange mb-2"><i class="bi bi-trophy-fill"></i> Peshqadamlar reytingi</span>
+    <h1 class="display-6 fw-bold brand-font mb-1">Faollar jadvali</h1>
+    <p class="text-muted small mb-3">
+      Ochkolar laboratoriya masalalari va vazifalar uchun beriladi · Yangilandi: {{ updated_at|date:"H:i" }}
+    </p>
 
-  <!-- Davr bo'yicha filter tablari -->
-  <div class="d-flex justify-content-center mb-4">
-    <div class="btn-group p-1 bg-dark rounded border border-secondary" role="group">
-      <a href="?davr=weekly" class="btn btn-sm {% if period == 'weekly' %}btn-warning text-dark fw-bold{% else %}btn-dark text-secondary{% endif %} px-3">Haftalik</a>
-      <a href="?davr=monthly" class="btn btn-sm {% if period == 'monthly' %}btn-warning text-dark fw-bold{% else %}btn-dark text-secondary{% endif %} px-3">Oylik</a>
-      <a href="?davr=all_time" class="btn btn-sm {% if period == 'all_time' %}btn-warning text-dark fw-bold{% else %}btn-dark text-secondary{% endif %} px-3">Butun davr</a>
+    <div class="segmented-pills">
+      <a href="?davr=weekly" class="seg-btn {% if period == 'weekly' %}active{% endif %}">Haftalik</a>
+      <a href="?davr=monthly" class="seg-btn {% if period == 'monthly' %}active{% endif %}">Oylik</a>
+      <a href="?davr=all_time" class="seg-btn {% if period == 'all_time' %}active{% endif %}">Butun davr</a>
     </div>
   </div>
 
-  <!-- Foydalanuvchining o'z o'rni haqida xabar -->
-  {% if user_rank %}
-  <div class="card-pysphere mb-4 border-warning text-center py-3 bg-dark">
-    <span class="text-light">
-      Siz <strong class="text-warning fs-5">#{{ user_rank }}</strong>-o'rindasiz &nbsp;•&nbsp; 
-      Jami ballingiz: <strong class="text-warning">{{ current_user.xp }} XP</strong>
-    </span>
+  <div class="app-card mb-4 text-center py-3" style="border-color: color-mix(in srgb, var(--brand) 32%, transparent);">
+    {% if user_rank %}
+      <span class="text-light">Siz <strong class="text-brand fs-5">#{{ user_rank }}</strong>-o'rindasiz · <strong>{{ user_points }}</strong> ochko</span>
+      {% if points_to_next %}<div class="text-secondary small mt-1">Keyingi o'ringa chiqish uchun yana <strong>{{ points_to_next }}</strong> ochko kerak.</div>{% endif %}
+    {% elif current_user.hide_from_leaderboard %}
+      <span class="text-secondary small"><i class="bi bi-eye-slash me-1"></i>Siz o'zingizni jadvaldan yashirgansiz (<a href="{% url 'accounts:profile' %}">Sozlamalar</a>).</span>
+    {% elif current_user.is_admin_user %}
+      <span class="text-secondary small"><i class="bi bi-shield-check me-1"></i>O'qituvchi va administratorlar reytingda qatnashmaydi.</span>
+    {% else %}
+      <span class="text-secondary small">Bu davrda hali ochko to'plamadingiz. <a href="{% url 'laboratory:list' %}" class="fw-bold">Laboratoriyada</a> masala yechib reytingga kiring!</span>
+    {% endif %}
   </div>
-  {% endif %}
 
-  <!-- Peshqadamlar jadvali -->
-  <div class="card-pysphere p-0 overflow-hidden">
+  <div class="app-card p-0 overflow-hidden">
     <div class="table-responsive-custom border-0">
       <table class="table-custom mb-0">
         <thead>
           <tr>
-            <th style="width: 70px;" class="text-center">O'rin</th>
+            <th style="width: 78px;" class="text-center">O'rin</th>
             <th>Talaba</th>
-            <th>Ketma-ket</th>
-            <th>O'qish vaqti</th>
-            <th class="text-end">XP Ballari</th>
+            <th class="d-none d-md-table-cell">Faollik</th>
+            <th class="text-end">Ochko</th>
           </tr>
         </thead>
         <tbody>
           {% for st in top_students %}
-          <tr {% if st.id == current_user.id %}style="background-color: rgba(249, 115, 22, 0.1);"{% endif %}>
+          <tr {% if st.id == current_user.id %}style="background: var(--brand-soft);"{% endif %}>
             <td class="text-center fw-bold fs-6">
-              {% if forloop.counter == 1 %}
-                <span class="text-warning"><i class="bi bi-trophy-fill"></i> 1</span>
-              {% elif forloop.counter == 2 %}
-                <span class="text-secondary"><i class="bi bi-award-fill"></i> 2</span>
-              {% elif forloop.counter == 3 %}
-                <span class="text-info"><i class="bi bi-award-fill"></i> 3</span>
-              {% else %}
-                <span class="text-muted">{{ forloop.counter }}</span>
-              {% endif %}
+              {% if forloop.counter == 1 %}<span class="badge-custom badge-amber"><i class="bi bi-trophy-fill"></i> 1</span>
+              {% elif forloop.counter == 2 %}<span class="badge-custom badge-dark"><i class="bi bi-award-fill"></i> 2</span>
+              {% elif forloop.counter == 3 %}<span class="badge-custom badge-blue"><i class="bi bi-award-fill"></i> 3</span>
+              {% else %}<span class="text-muted">{{ forloop.counter }}</span>{% endif %}
             </td>
             <td>
               <div class="fw-bold text-light">
                 {{ st.full_name|default:"Talaba" }}
-                {% if st.id == current_user.id %}
-                  <span class="badge bg-warning text-dark ms-1 small">Siz</span>
-                {% endif %}
+                {% if st.id == current_user.id %}<span class="badge-custom badge-orange ms-1">Siz</span>{% endif %}
               </div>
-              <div class="text-secondary small" style="font-size: 0.8rem;">
-                {{ st.phone|slice:":7" }}***{{ st.phone|slice:"-2:" }}
-              </div>
+              <div class="text-secondary small d-md-none" style="font-size: .78rem;">{{ st.chapters_done }} bob · {{ st.labs_solved }} lab masala</div>
             </td>
-            <td>
-              <span class="badge-custom badge-orange small">
-                <i class="bi bi-fire"></i> {{ st.streak_days }} kun
-              </span>
+            <td class="text-secondary small d-none d-md-table-cell">
+              {% if st.total_study_minutes %}{% widthratio st.total_study_minutes 60 1 %} soat o'qish · {% endif %}{{ st.chapters_done }} bob · {{ st.labs_solved }} lab masala
+              {% if st.streak_days > 1 %} · <span class="text-warning fw-semibold"><i class="bi bi-fire"></i> {{ st.streak_days }}</span>{% endif %}
             </td>
-            <td class="text-secondary small">
-              <i class="bi bi-clock me-1 text-info"></i> {{ st.total_study_minutes }} daqiqa
-            </td>
-            <td class="text-end fw-bold text-warning fs-6">
-              {{ st.xp }} XP
-            </td>
+            <td class="text-end fw-bold text-brand fs-6">{{ st.points }} XP</td>
           </tr>
           {% empty %}
-          <tr>
-            <td colspan="5" class="text-center text-muted py-4">Hozircha reyting ma'lumotlari mavjud emas.</td>
-          </tr>
+          <tr><td colspan="4" class="text-center text-muted py-4">Bu davrda hali hech kim ochko to'plamagan.</td></tr>
           {% endfor %}
         </tbody>
       </table>

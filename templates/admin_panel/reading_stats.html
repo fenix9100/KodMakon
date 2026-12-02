@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% block title %}O'qish vaqti va Skroll Statistikasi — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="{% url 'admin_panel:dashboard' %}">Boshqaruv</a></li>
+          <li class="breadcrumb-item active">O'qish statistikasi</li>
+        </ol>
+      </nav>
+      <h3 class="fw-bold brand-font mb-0">
+        <i class="bi bi-clock-history me-2 text-warning"></i>O'qish Vaqti va Skroll Foizi Statistikasi
+      </h3>
+      <p class="text-secondary small mb-0">
+        Talabalar har bir kitob bobi va materialni qachon ochgani, necha daqiqa faol o'qigani va qayergacha skroll qilgani/ko'rgani.
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'results:admin_stats' %}" class="btn btn-outline-info btn-sm">
+        <i class="bi bi-bar-chart-fill me-1"></i> Laboratoriya & Yo'llar Statistikasi
+      </a>
+    </div>
+  </div>
+
+  <!-- Filtrlar -->
+  <div class="app-card mb-4 p-3">
+    <form method="get" action="{% url 'admin_panel:reading_stats' %}">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label text-muted small fw-bold">Kitob</label>
+          <select name="kitob" class="form-select form-control-custom">
+            <option value="">Barcha kitoblar</option>
+            {% for b in books %}
+              <option value="{{ b.id }}" {% if current_book == b.id|stringformat:"s" %}selected{% endif %}>{{ b.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label text-muted small fw-bold">Talaba</label>
+          <select name="talaba" class="form-select form-control-custom">
+            <option value="">Barcha talabalar</option>
+            {% for st in students %}
+              <option value="{{ st.id }}" {% if current_student == st.id|stringformat:"s" %}selected{% endif %}>
+                {{ st.full_name|default:st.phone }} ({{ st.phone }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label text-muted small fw-bold">Sana (Boshi)</label>
+          <input type="date" name="sana_boshi" value="{{ date_from }}" class="form-control form-control-custom">
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label text-muted small fw-bold">Sana (Oxiri)</label>
+          <input type="date" name="sana_oxiri" value="{{ date_to }}" class="form-control form-control-custom">
+        </div>
+
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-orange w-100"><i class="bi bi-funnel"></i> Filtr</button>
+          <a href="{% url 'admin_panel:reading_stats' %}" class="btn btn-secondary-custom">Tozalash</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Jadval -->
+  <div class="app-card p-0 overflow-hidden">
+    <div class="p-3 border-bottom border-secondary d-flex justify-content-between align-items-center">
+      <h6 class="fw-bold mb-0 brand-font">Talabalarning o'qish faolligi</h6>
+      <span class="text-muted small">Jami yozuvlar: {{ total_records }}</span>
+    </div>
+
+    <div class="table-responsive-custom border-0">
+      <table class="table-custom mb-0">
+        <thead>
+          <tr>
+            <th>Talaba</th>
+            <th>Kitob</th>
+            <th>Bob / Material</th>
+            <th>Boshlagan vaqti</th>
+            <th>Tugatgan vaqti</th>
+            <th>Faol vaqt</th>
+            <th>Skroll / Ko'rish %</th>
+            <th>Holati</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in page_obj %}
+          <tr>
+            <td>
+              <div class="fw-bold text-light">{{ r.user.full_name|default:"Talaba" }}</div>
+              <div class="text-muted small font-code" style="font-size: 0.75rem;">{{ r.user.phone }}</div>
+            </td>
+            <td class="text-light">{{ r.book.title }}</td>
+            <td>
+              <div class="fw-bold text-light">{{ r.item_title }}</div>
+              <div class="text-secondary small">{{ r.item_type_label }}</div>
+            </td>
+            <td class="text-secondary small">
+              {% if r.started_at %}{{ r.started_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+            </td>
+            <td class="text-secondary small">
+              {% if r.completed_at %}{{ r.completed_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+            </td>
+            <td>
+              <span class="fw-bold text-warning">{{ r.active_minutes }} daq</span>
+              <div class="text-muted" style="font-size: 0.72rem;">({{ r.active_seconds }} soniya)</div>
+            </td>
+            <td style="min-width: 150px;">
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress bg-black border border-secondary flex-grow-1" style="height: 8px;">
+                  <div class="progress-bar {% if r.is_completed %}bg-success{% else %}bg-warning{% endif %}"
+                       role="progressbar" style="width: {{ r.percent }}%;"></div>
+                </div>
+                <span class="small fw-bold {% if r.is_completed %}text-success{% else %}text-warning{% endif %}">{{ r.percent }}%</span>
+              </div>
+            </td>
+            <td>
+              {% if r.is_completed %}
+                <span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i> Tugatilgan</span>
+              {% else %}
+                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i> O'qilmoqda</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">Hozircha o'qish statistikasi yozuvlari topilmadi.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="p-3 border-top border-secondary d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span class="text-muted small">
+        Sahifa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+      </span>
+      <div class="d-flex gap-1">
+        {% if page_obj.has_previous %}
+          <a href="?sahifa={{ page_obj.previous_page_number }}&kitob={{ current_book }}&talaba={{ current_student }}&sana_boshi={{ date_from }}&sana_oxiri={{ date_to }}" class="btn btn-sm btn-secondary-custom">
+            <i class="bi bi-chevron-left"></i> Oldingi
+          </a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a href="?sahifa={{ page_obj.next_page_number }}&kitob={{ current_book }}&talaba={{ current_student }}&sana_boshi={{ date_from }}&sana_oxiri={{ date_to }}" class="btn btn-sm btn-secondary-custom">
+            Keyingi <i class="bi bi-chevron-right"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
